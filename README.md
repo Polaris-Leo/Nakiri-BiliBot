@@ -77,10 +77,15 @@ npm start
 
 ## Official QQ Bot 通知
 
-应用会在内存中请求并刷新 App Access Token：
+应用会在内存中使用 App ID 与 App Secret 请求并刷新 App Access Token：
 
 ```text
 POST https://api.bot.qq.com/app/getAppAccessToken
+```
+
+随后所有消息与文件 API 都使用：
+
+```text
 Authorization: QQBot <access-token>
 ```
 
