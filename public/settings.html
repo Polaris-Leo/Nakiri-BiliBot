@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nakiri-BiliBot 设置</title>
+  <style>body{font-family:system-ui,"Microsoft YaHei",sans-serif;max-width:860px;margin:32px auto;padding:0 16px;background:#f6f7f9;color:#1f2937}.card{background:#fff;border-radius:12px;padding:20px;margin:16px 0;box-shadow:0 1px 4px #0001}label{display:block;margin:12px 0 5px;font-weight:600}input,textarea{box-sizing:border-box;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}textarea{min-height:110px}button{padding:9px 14px;border:1px solid #0570c9;border-radius:6px;background:#0570c9;color:#fff;cursor:pointer}.hint{font-size:.9rem;color:#64748b}.ok{color:#15803d}.error{color:#b91c1c}</style>
+</head>
+<body>
+  <a href="/">← 控制台</a><h1>设置</h1>
+  <form id="settings">
+    <section class="card"><h2>Official QQ Bot</h2>
+      <label for="appId">App ID</label><input id="appId" required autocomplete="off">
+      <label for="appSecret">App Secret</label><input id="appSecret" type="password" autocomplete="new-password" placeholder="留空表示保留已保存的 Secret">
+      <p class="hint" id="secretState"></p>
+      <label for="targets">通知目标（JSON）</label><textarea id="targets" spellcheck="false" placeholder='[{"scope":"group","openid":"群 OpenID"},{"scope":"c2c","openid":"用户 OpenID"}]'></textarea>
+      <p class="hint">每个目标必须明确使用 <code>group</code> 或 <code>c2c</code>，并填写官方平台提供的 OpenID；不能填写 QQ 号码。</p>
+    </section>
+    <section class="card"><h2>BiliCookie</h2><label for="cookie">Cookie Header</label><textarea id="cookie" placeholder="SESSDATA=…; bili_jct=…; …"></textarea><p class="hint">保存后会立即验证；页面不会读取或展示已保存的 Cookie。</p><button type="button" id="saveCookie">保存并验证 BiliCookie</button></section>
+    <section class="card"><h2>监控用户（高级 JSON）</h2><textarea id="users" spellcheck="false" placeholder='[{"mid":"...","uname":"...","monitorLive":true,"monitorDynamic":true,"targets":[...]}]'></textarea><p class="hint">兼容原项目的 <code>targetGroups</code>/<code>targetPrivate</code> 字段，但其中的 ID 必须替换为 Official QQ Bot 的 OpenID。建议使用新的 <code>targets</code> 数组。</p></section>
+    <button>保存 QQ Bot 与监控设置</button><p id="message" aria-live="polite"></p>
+  </form>
+  <script>
+    const $ = id => document.getElementById(id), message = $('message'); let current;
+    const show = (text, cls='') => { message.textContent=text; message.className=cls; };
+    async function load() { const response=await fetch('/api/config'); current=await response.json(); $('appId').value=current.qqBot.appId||''; $('targets').value=JSON.stringify(current.qqBot.targets||[],null,2); $('users').value=JSON.stringify(current.users||[],null,2); $('secretState').textContent=current.qqBot.hasAppSecret?'已保存 App Secret；留空不会覆盖。':'尚未保存 App Secret。'; }
+    $('settings').onsubmit=async event=>{ event.preventDefault(); try { const body={qqBot:{appId:$('appId').value,appSecret:$('appSecret').value,targets:JSON.parse($('targets').value||'[]')},users:JSON.parse($('users').value||'[]')}; const response=await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const result=await response.json(); if(!response.ok) throw new Error(result.message||'保存失败'); $('appSecret').value=''; show('设置已保存。','ok'); load(); }catch(error){show(error.message,'error');}};
+    $('saveCookie').onclick=async()=>{try{const response=await fetch('/api/auth/cookie',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:$('cookie').value})});const result=await response.json();if(!response.ok)throw new Error(result.message||'验证失败');$('cookie').value='';show('BiliCookie 已保存并验证。','ok');}catch(error){show(error.message,'error');}};
+    load().catch(error=>show(error.message,'error'));
+  </script>
+</body>
+</html>
