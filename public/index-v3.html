@@ -1,0 +1,898 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nakiri-BiliBot · 本地控制台</title>
+  <style>
+    :root {
+      --bg: oklch(from #f4f5f7 l c h);
+      --surface: oklch(from #ffffff l c h);
+      --fg: oklch(from #333333 l c h);
+      --muted: oklch(from #666666 l c h);
+      --border: oklch(from #e7e7e7 l c h);
+      --accent: oklch(from #00a1d6 l c h);
+
+      --accent-soft: color-mix(in oklch, var(--accent) 12%, var(--surface));
+      --fg-soft: color-mix(in oklch, var(--fg) 5%, var(--surface));
+      --danger: oklch(from #ff4d4f l c h);
+      --danger-soft: color-mix(in oklch, var(--danger) 8%, var(--surface));
+      --ready: oklch(from #52c41a l c h);
+      --live: oklch(from #ff6699 l c h);
+
+      --font-display: 'Iowan Old Style', 'Charter', Georgia, serif;
+      --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-mono: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+      --fs-h1: clamp(40px, 5vw, 64px);
+      --fs-h2: clamp(28px, 3vw, 40px);
+      --fs-h3: 18px;
+      --fs-lead: 18px;
+      --fs-body: 15px;
+      --fs-meta: 12px;
+
+      --gap-xs: 8px;
+      --gap-sm: 12px;
+      --gap-md: 20px;
+      --gap-lg: 32px;
+      --gap-xl: 56px;
+      --gap-2xl: 88px;
+      --container: 1160px;
+      --gutter: 28px;
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      line-height: 1.55;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, p { text-wrap: pretty; }
+    h1, h2, h3 { margin: 0; text-wrap: balance; }
+    h1, h2 { font-family: var(--font-display); letter-spacing: -0.025em; }
+    h1 { font-size: var(--fs-h1); line-height: 1.02; }
+    h2 { font-size: var(--fs-h2); line-height: 1.08; }
+    h3 { font-size: var(--fs-h3); line-height: 1.3; letter-spacing: -0.01em; }
+
+    .container {
+      width: min(100%, var(--container));
+      margin-inline: auto;
+      padding-inline: var(--gutter);
+    }
+    .section { padding-block: clamp(40px, 6vw, 72px); }
+    .section + .section { border-top: 1px solid var(--border); }
+    .stack { display: flex; flex-direction: column; }
+    .row { display: flex; align-items: center; gap: var(--gap-md); }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-md); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-lg); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-md); }
+
+    .meta {
+      font-family: var(--font-mono);
+      color: var(--muted);
+      font-size: var(--fs-meta);
+      letter-spacing: 0.015em;
+    }
+    .eyebrow {
+      margin: 0 0 var(--gap-sm);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .lead {
+      max-width: 52ch;
+      margin: 0;
+      color: var(--muted);
+      font-size: var(--fs-lead);
+    }
+
+    .topnav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+      background: color-mix(in oklch, var(--bg) 90%, transparent);
+      backdrop-filter: blur(16px);
+    }
+    .topnav-inner {
+      display: flex;
+      min-height: 68px;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--gap-md);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border: 1px solid var(--fg);
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1;
+    }
+    .topnav nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .topnav nav a {
+      padding: 8px 11px;
+      border-radius: 7px;
+      color: var(--muted);
+      font-size: 14px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .topnav nav a:hover,
+    .topnav nav a:focus-visible {
+      background: var(--fg-soft);
+      color: var(--fg);
+      outline: none;
+    }
+    .topnav nav a[aria-current="page"] { color: var(--fg); }
+
+    .btn {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--fg);
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:focus-visible,
+    .nav-link:focus-visible {
+      outline: 3px solid color-mix(in oklch, var(--accent) 30%, transparent);
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--surface);
+      box-shadow: 0 8px 18px color-mix(in oklch, var(--accent) 20%, transparent);
+    }
+    .btn-primary:hover {
+      border-color: color-mix(in oklch, var(--accent) 86%, black);
+      background: color-mix(in oklch, var(--accent) 86%, black);
+      color: var(--surface);
+    }
+    .btn-secondary {
+      border-color: var(--border);
+      background: var(--surface);
+      color: var(--fg);
+    }
+    .btn-secondary:hover {
+      border-color: color-mix(in oklch, var(--fg) 35%, var(--border));
+      background: var(--fg-soft);
+      color: var(--fg);
+    }
+    .btn-danger {
+      border-color: color-mix(in oklch, var(--danger) 24%, var(--border));
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .btn-danger:hover {
+      border-color: color-mix(in oklch, var(--danger) 45%, var(--border));
+      background: color-mix(in oklch, var(--danger) 13%, var(--surface));
+      color: var(--danger);
+    }
+    .btn-icon {
+      width: 42px;
+      padding: 0;
+      border-color: var(--border);
+      background: var(--surface);
+    }
+    .btn svg { width: 17px; height: 17px; }
+
+    .hero { padding-top: clamp(46px, 6vw, 72px); }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(290px, 0.8fr);
+      gap: var(--gap-xl);
+      align-items: end;
+    }
+    .hero-copy h1 { max-width: 15ch; }
+    .hero-copy .lead { margin-top: var(--gap-md); }
+    .system-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: 0 12px 28px color-mix(in oklch, var(--fg) 4%, transparent);
+    }
+    .system-line::before {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--fg);
+      content: '';
+      box-shadow: 0 0 0 5px var(--fg-soft);
+    }
+    .system-line strong { display: block; font-size: 14px; }
+    .system-line span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: 0 12px 32px color-mix(in oklch, var(--fg) 5%, transparent);
+    }
+    .card-pad { padding: clamp(20px, 3vw, 28px); }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--gap-md);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-header p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card-symbol {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--fg);
+    }
+    .card-symbol svg { width: 18px; height: 18px; }
+
+    .status-panel { padding-top: 22px; }
+    .status-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--gap-md);
+      padding-block: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .status-line:first-child { padding-top: 0; }
+    .status-line:last-child { padding-bottom: 0; border-bottom: 0; }
+    .status-label { color: var(--muted); font-size: 13px; }
+    .status-value {
+      max-width: 26ch;
+      color: var(--fg);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
+    }
+    .badge {
+      display: inline-flex;
+      min-height: 24px;
+      align-items: center;
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--fg-soft);
+      color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    .badge-muted {
+      background: transparent;
+      color: var(--muted);
+    }
+    .badge-ready {
+      border-color: color-mix(in oklch, var(--ready) 30%, var(--border));
+      background: color-mix(in oklch, var(--ready) 9%, var(--surface));
+      color: color-mix(in oklch, var(--ready) 76%, var(--fg));
+    }
+    .badge-live {
+      border-color: color-mix(in oklch, var(--live) 28%, var(--border));
+      background: color-mix(in oklch, var(--live) 9%, var(--surface));
+      color: color-mix(in oklch, var(--live) 80%, var(--fg));
+    }
+    .badge-error {
+      border-color: color-mix(in oklch, var(--danger) 30%, var(--border));
+      background: var(--danger-soft);
+      color: color-mix(in oklch, var(--danger) 80%, var(--fg));
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gap-sm);
+      margin-top: 24px;
+    }
+
+    .monitor-heading { margin-bottom: 28px; }
+    .monitor-heading .lead { margin-top: 10px; font-size: 16px; }
+    .monitor-list { display: grid; gap: 12px; }
+    .monitor-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--gap-md);
+      align-items: center;
+      padding: 17px 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .monitor-item:hover {
+      border-color: color-mix(in oklch, var(--fg) 25%, var(--border));
+      box-shadow: 0 10px 24px color-mix(in oklch, var(--fg) 5%, transparent);
+      transform: translateY(-1px);
+    }
+    .monitor-person {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: var(--fg-soft);
+      color: var(--fg);
+      font-family: var(--font-display);
+      font-size: 18px;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .monitor-name {
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .monitor-meta { margin-top: 2px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+    .monitor-state { display: flex; align-items: center; gap: 8px; }
+    .empty-state {
+      padding: 36px 24px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-lg);
+      color: var(--muted);
+      text-align: center;
+    }
+    .empty-state p { margin: 6px 0 0; font-size: 14px; }
+
+    .activity-card {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .activity-card .card-pad { height: 100%; }
+    .definition-list { margin: 22px 0 0; }
+    .definition-list div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--gap-md);
+      padding: 13px 0;
+      border-top: 1px solid var(--border);
+    }
+    .definition-list dt { color: var(--muted); font-size: 13px; }
+    .definition-list dd { margin: 0; color: var(--fg); font-size: 13px; font-weight: 600; text-align: right; }
+
+    .notice {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-top: var(--gap-lg);
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: color-mix(in oklch, var(--surface) 70%, var(--bg));
+    }
+    .notice svg { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 2px; }
+    .notice p { margin: 0; color: var(--muted); font-size: 13px; }
+    .notice a { color: var(--fg); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+
+    .pagefoot {
+      padding-block: 26px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .pagefoot .row-between { flex-wrap: wrap; }
+
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: color-mix(in oklch, var(--fg) 44%, transparent);
+    }
+    .dialog-backdrop[data-open="true"] { display: flex; }
+    .dialog {
+      width: min(100%, 420px);
+      padding: 26px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: 0 24px 60px color-mix(in oklch, var(--fg) 26%, transparent);
+      animation: dialog-in 0.16s ease-out;
+    }
+    @keyframes dialog-in {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dialog-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .dialog-top h2 { font-size: 29px; }
+    .dialog-top p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .dialog-close {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--fg);
+    }
+    .dialog-close:hover { background: var(--fg-soft); }
+    .dialog-close svg { width: 17px; height: 17px; }
+    .qr-wrap {
+      display: grid;
+      min-height: 238px;
+      place-items: center;
+      margin-top: 24px;
+      padding: 16px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+    .qr-wrap img {
+      display: none;
+      width: min(100%, 220px);
+      aspect-ratio: 1;
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .qr-placeholder { color: var(--muted); font-size: 13px; text-align: center; }
+    .dialog-status {
+      min-height: 24px;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .toast-area {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      z-index: 100;
+      display: grid;
+      gap: 8px;
+      width: min(420px, calc(100% - 32px));
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .toast {
+      padding: 12px 15px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: 0 14px 34px color-mix(in oklch, var(--fg) 12%, transparent);
+      color: var(--fg);
+      font-size: 14px;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast[data-show="true"] { opacity: 1; transform: translateY(0); }
+    .toast[data-kind="error"] {
+      border-color: color-mix(in oklch, var(--danger) 35%, var(--border));
+      color: var(--danger);
+    }
+
+    @media (max-width: 920px) {
+      .grid-2, .grid-3, .hero-grid { grid-template-columns: 1fr; }
+      .hero-grid { gap: 30px; }
+      .activity-card { min-height: 0; }
+    }
+    @media (max-width: 620px) {
+      :root { --gutter: 18px; }
+      .topnav-inner { min-height: 62px; }
+      .brand { font-size: 17px; }
+      .topnav nav { gap: 0; }
+      .topnav nav a { padding-inline: 8px; }
+      .hero { padding-top: 44px; }
+      .monitor-item { grid-template-columns: 1fr; align-items: flex-start; }
+      .monitor-state { padding-left: 54px; }
+      .card-actions .btn { width: 100%; }
+      .status-line { align-items: flex-start; flex-direction: column; gap: 5px; }
+      .status-value { max-width: none; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-area" id="toastArea" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="/" aria-label="Nakiri-BiliBot 控制台首页" data-od-id="brand-home">
+        <span class="brand-mark">N</span>
+        <span>Nakiri-BiliBot</span>
+      </a>
+      <nav aria-label="主导航" data-od-id="main-navigation">
+        <a href="/" aria-current="page" data-od-id="nav-console">控制台</a>
+        <a href="/settings.html" data-od-id="nav-settings">设置</a>
+        <a href="/logs.html" data-od-id="nav-logs">日志</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="section hero" data-od-id="console-overview">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">本地控制台 · 实时监控</p>
+          <h1 data-od-id="console-heading">通知状态，一眼可见。</h1>
+          <p class="lead">集中确认 BiliCookie 授权、QQ Bot 推送端与当前追踪的监控对象；Bilibili 凭据由独立工具统一管理，不在此服务中录入。</p>
+        </div>
+        <div class="system-line" data-od-id="service-status">
+          <div>
+            <strong id="serviceStatus">正在读取服务状态</strong>
+            <span id="serviceDetail">请稍候</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="connection-status">
+      <div class="container grid-2">
+        <article class="card" data-od-id="bilibili-login-card">
+          <div class="card-pad">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-symbol" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <path d="M7 4.5 5.5 3M17 4.5 18.5 3M7 20h10a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3Z"/>
+                    <path d="M8.5 13h.01M15.5 13h.01M9 16.5c1.8 1 4.2 1 6 0"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 data-od-id="bilibili-card-heading">BiliCookie 授权</h2>
+                  <p>由独立的多账号工具负责登录、验证与故障转移。</p>
+                </div>
+              </div>
+              <span class="badge badge-muted" id="authBadge" data-od-id="auth-badge">检查中</span>
+            </div>
+
+            <div class="status-panel">
+              <div class="status-line">
+                <span class="status-label">当前有效账号</span>
+                <strong class="status-value" id="authValue">正在读取本地凭据</strong>
+              </div>
+              <div class="status-line">
+                <span class="status-label">凭据服务</span>
+                <strong class="status-value" id="authSource">—</strong>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <a class="btn btn-primary" id="openCookieManager" href="http://127.0.0.1:3100" target="_blank" rel="noreferrer" data-od-id="open-bilicookie-tool">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15h1v5h-3M15 19h2"/>
+                </svg>
+                打开 BiliCookie 管理器
+              </a>
+              <a class="btn btn-secondary" href="/settings.html" data-od-id="manage-bilicookie-settings">管理服务地址</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card activity-card" data-od-id="qq-bot-card">
+          <div class="card-pad">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-symbol" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <path d="M20 11.5a4.8 4.8 0 0 1-4.9 4.7H10l-3.8 2.7.8-2.7A4.6 4.6 0 0 1 4 11.8 4.8 4.8 0 0 1 8.9 7H15a4.8 4.8 0 0 1 5 4.5Z"/>
+                    <path d="M9 11.5h.01M12 11.5h.01M15 11.5h.01"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 data-od-id="qq-card-heading">Official QQ Bot</h2>
+                  <p>仅使用官方群或私信 OpenID 作为通知目标。</p>
+                </div>
+              </div>
+              <span class="badge badge-muted" id="qqBadge" data-od-id="qq-badge">检查中</span>
+            </div>
+
+            <dl class="definition-list" data-od-id="qq-config-summary">
+              <div>
+                <dt>App ID</dt>
+                <dd id="qqAppId">未配置</dd>
+              </div>
+              <div>
+                <dt>App Secret</dt>
+                <dd id="qqSecret">未保存</dd>
+              </div>
+              <div>
+                <dt>通知目标</dt>
+                <dd id="qqTargets">—</dd>
+              </div>
+            </dl>
+
+            <div class="card-actions">
+              <a class="btn btn-secondary" href="/settings.html" data-od-id="manage-qq-settings">管理通知设置</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="monitor-list-section">
+      <div class="container grid-2">
+        <div>
+          <div class="monitor-heading">
+            <p class="eyebrow">运行配置</p>
+            <h2 data-od-id="monitor-list-heading">监控对象</h2>
+            <p class="lead">以下列表读取当前本地配置；直播状态会在刷新时同步更新。</p>
+          </div>
+
+          <div class="monitor-list" id="monitorList" data-od-id="monitor-list" aria-live="polite">
+            <div class="empty-state">
+              <strong>正在读取监控配置</strong>
+              <p>稍候将显示已保存的 Bilibili 用户。</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="stack" style="gap: 0;" data-od-id="console-guidance">
+          <article class="card">
+            <div class="card-pad">
+              <p class="eyebrow">下一步</p>
+              <h2 data-od-id="guidance-heading">从可送达到可追踪。</h2>
+              <p class="lead" style="margin-top: 14px; font-size: 16px;">先在 BiliCookie 中扫码添加可用账号，再在图形化设置中维护 QQ OpenID 与监控对象。</p>
+              <div class="card-actions">
+                <a class="btn btn-secondary" href="/settings.html" data-od-id="open-settings-cta">打开设置</a>
+                <a class="btn btn-secondary" href="/logs.html" data-od-id="open-logs-cta">查看事件日志</a>
+              </div>
+            </div>
+          </article>
+
+          <div class="notice" data-od-id="openid-notice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5"/>
+              <path d="M12 10v5M12 7.5h.01"/>
+            </svg>
+            <p>Official QQ Bot 的通知目标应填写官方群或私信 <strong>OpenID</strong>，而不是 QQ 号码。<a href="/settings.html">前往设置页配置</a>。</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pagefoot" data-od-id="footer">
+    <div class="container row-between">
+      <span>本地控制台 · Nakiri-BiliBot</span>
+      <span class="meta" id="updatedAt">尚未完成首次刷新</span>
+    </div>
+  </footer>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    let refreshTimer = null;
+
+    function toast(message, kind = 'info') {
+      const element = document.createElement('div');
+      element.className = 'toast';
+      element.dataset.kind = kind;
+      element.textContent = message;
+      $('#toastArea').append(element);
+      requestAnimationFrame(() => { element.dataset.show = 'true'; });
+      window.setTimeout(() => {
+        element.dataset.show = 'false';
+        window.setTimeout(() => element.remove(), 220);
+      }, 3200);
+    }
+
+    function setText(selector, value) {
+      $(selector).textContent = value;
+    }
+
+    function getErrorMessage(error, fallback) {
+      const message = String(error?.message || '').trim();
+      return !message || /failed to fetch|networkerror|load failed/i.test(message) ? fallback : message;
+    }
+
+    function renderAuth(auth) {
+      const valid = Boolean(auth?.valid);
+      const managerAvailable = Boolean(auth?.managerAvailable);
+      const badge = $('#authBadge');
+      badge.className = `badge ${valid ? 'badge-ready' : managerAvailable ? 'badge-muted' : 'badge-error'}`;
+      setText('#authBadge', valid ? '已授权' : managerAvailable ? '待添加账号' : '服务未连接');
+      setText('#authValue', valid ? (auth.user?.uname || 'Bilibili 用户') : managerAvailable ? 'BiliCookie 暂无可用账号' : '无法连接 BiliCookie 服务');
+      setText('#authSource', auth?.managerUrl || '未配置服务地址');
+      const managerUrl = String(auth?.managerUrl || '').replace(/\/+$/, '');
+      $('#openCookieManager').href = /^https?:\/\//i.test(managerUrl) ? managerUrl : 'http://127.0.0.1:3100';
+      return valid;
+    }
+
+    function renderQQ(config) {
+      const bot = config?.qqBot || {};
+      const configured = Boolean(bot.appId && bot.hasAppSecret);
+      const targets = Array.isArray(bot.targets) ? bot.targets.length : 0;
+      const badge = $('#qqBadge');
+      badge.className = `badge ${configured ? 'badge-ready' : 'badge-muted'}`;
+      setText('#qqBadge', configured ? '已配置' : '待配置');
+      setText('#qqAppId', bot.appId || '未配置');
+      setText('#qqSecret', bot.hasAppSecret ? '已安全保存' : '未保存');
+      setText('#qqTargets', configured ? `${targets} 个通知目标` : '待补充配置');
+      return configured;
+    }
+
+    function getUserName(user) {
+      return user.uname || user.name || user.mid || '未命名用户';
+    }
+
+    function createAvatar(user, name) {
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      const source = user.face || user.avatar;
+      if (source) {
+        const image = document.createElement('img');
+        image.src = source;
+        image.alt = `${name} 的头像`;
+        image.onerror = () => {
+          avatar.textContent = name.slice(0, 1);
+          image.remove();
+        };
+        avatar.append(image);
+      } else {
+        avatar.textContent = name.slice(0, 1);
+      }
+      return avatar;
+    }
+
+    function renderMonitors(users = [], statuses = {}) {
+      const list = $('#monitorList');
+      list.innerHTML = '';
+
+      if (!users.length) {
+        list.innerHTML = `
+          <div class="empty-state" data-od-id="empty-monitor-state">
+            <strong>尚未添加监控用户</strong>
+            <p>请在设置页的“监控对象”中添加 Bilibili MID。</p>
+          </div>
+        `;
+        return;
+      }
+
+      users.forEach((user, index) => {
+        const mid = String(user.mid || '');
+        const status = statuses[mid] || {};
+        const isLive = Number(status.live_status) === 1;
+        const name = status.uname || getUserName(user);
+        const item = document.createElement('article');
+        item.className = 'monitor-item';
+        item.dataset.odId = `monitor-user-${index + 1}`;
+
+        const person = document.createElement('div');
+        person.className = 'monitor-person';
+        person.append(createAvatar({ ...user, face: status.face || user.face }, name));
+
+        const details = document.createElement('div');
+        details.style.minWidth = '0';
+        details.innerHTML = `
+          <div class="monitor-name">${name}</div>
+          <div class="monitor-meta">MID · ${mid || '未填写'}</div>
+        `;
+        person.append(details);
+
+        const state = document.createElement('div');
+        state.className = 'monitor-state';
+        state.innerHTML = `<span class="badge ${isLive ? 'badge-live' : 'badge-muted'}">${isLive ? '直播中' : '待监控'}</span>`;
+
+        item.append(person, state);
+        list.append(item);
+      });
+    }
+
+    async function fetchStatuses(users) {
+      const mids = users.map((user) => String(user.mid || '')).filter(Boolean);
+      if (!mids.length) return {};
+      const response = await fetch('/api/users-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mids })
+      });
+      if (!response.ok) throw new Error('无法更新监控状态');
+      return response.json();
+    }
+
+    async function refresh() {
+      try {
+        const [authResponse, configResponse] = await Promise.all([
+          fetch('/api/auth/status'),
+          fetch('/api/config')
+        ]);
+        if (!authResponse.ok || !configResponse.ok) throw new Error('本地服务暂时不可用');
+
+        const [auth, config] = await Promise.all([
+          authResponse.json(),
+          configResponse.json()
+        ]);
+        const users = Array.isArray(config.users) ? config.users : [];
+        const [loggedIn, botConfigured] = [renderAuth(auth), renderQQ(config)];
+
+        try {
+          renderMonitors(users, await fetchStatuses(users));
+        } catch {
+          renderMonitors(users);
+        }
+
+        setText('#serviceStatus', loggedIn && botConfigured ? '服务配置就绪' : '仍有配置待完成');
+        setText('#serviceDetail', loggedIn && botConfigured ? '可以开始接收通知' : '请检查登录与 QQ Bot 设置');
+        setText('#updatedAt', `更新于 ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`);
+      } catch (error) {
+        setText('#serviceStatus', '无法连接本地服务');
+        setText('#serviceDetail', '确认 Nakiri-BiliBot 已启动后重试');
+        $('#authBadge').className = 'badge badge-error';
+        $('#qqBadge').className = 'badge badge-error';
+        setText('#authBadge', '连接失败');
+        setText('#qqBadge', '连接失败');
+        toast(getErrorMessage(error, '读取状态失败'), 'error');
+      }
+    }
+
+    refresh();
+    refreshTimer = window.setInterval(refresh, 30000);
+    window.addEventListener('beforeunload', () => {
+      window.clearInterval(refreshTimer);
+    });
+  </script>
+</body>
+</html>

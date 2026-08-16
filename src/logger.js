@@ -26,6 +26,10 @@ export function logEvent(type, user, details) {
     }
 }
 
+export function logSystemEvent(type, details = {}) {
+    logEvent(type, { uname: '系统' }, details);
+}
+
 const RETENTION_PERIOD = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function cleanupLogs() {

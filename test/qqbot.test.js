@@ -55,3 +55,22 @@ test('uploads image data then posts an official group media message', async () =
     assert.equal(requests[0].data.file_data, Buffer.from('image').toString('base64'));
     assert.deepEqual(requests[1].data, { msg_type: 7, media: { file_info: 'file-info' } });
 });
+
+test('base64-encodes Puppeteer Uint8Array screenshots before upload', async () => {
+    const requests = [];
+    const http = {
+        async post() { return { data: { access_token: 'token-1', expires_in: 7200 } }; },
+        async request(options) {
+            requests.push(options);
+            return { data: { file_info: 'file-info' } };
+        }
+    };
+    const client = new QQBotClient({
+        http,
+        getSettings: () => ({ appId: 'app', appSecret: 'secret', apiBaseUrl: 'https://api.bot.qq.com', requestTimeoutMs: 1000, queueDelayMs: 0, retryMaxAttempts: 1 })
+    });
+    const screenshot = new Uint8Array([255, 216, 255, 224]);
+
+    await client.uploadImage({ scope: 'c2c', openid: 'user-openid' }, { data: screenshot });
+    assert.equal(requests[0].data.file_data, Buffer.from(screenshot).toString('base64'));
+});

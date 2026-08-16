@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nakiri-BiliBot</title>
+  <style>
+    body{font-family:system-ui,"Microsoft YaHei",sans-serif;max-width:860px;margin:32px auto;padding:0 16px;background:#f6f7f9;color:#1f2937}header{display:flex;justify-content:space-between;align-items:center}a,button{color:#0570c9}button{padding:8px 12px;border:1px solid #0570c9;border-radius:6px;background:white;cursor:pointer}.card{background:#fff;border-radius:12px;padding:20px;margin:16px 0;box-shadow:0 1px 4px #0001}.muted{color:#64748b}#qr{max-width:300px;display:none;margin-top:12px}#message{min-height:24px}.ok{color:#15803d}.error{color:#b91c1c}</style>
+</head>
+<body>
+  <header><div><h1>Nakiri-BiliBot</h1><p class="muted">Bilibili 动态与直播监控 · 官方 QQ Bot 通知</p></div><nav><a href="/settings.html">设置</a> · <a href="/logs.html">日志</a></nav></header>
+  <main>
+    <section class="card"><h2>Bilibili 登录</h2><p id="auth" class="muted">正在检查登录状态…</p><button id="newQr">生成本地扫码二维码</button><button id="clearCookie">清除 BiliCookie</button><img id="qr" alt="请使用哔哩哔哩 App 扫码"><p id="message" aria-live="polite"></p></section>
+    <section class="card"><h2>QQ Bot 状态</h2><p id="qq" class="muted">正在读取配置…</p><p>请在<a href="/settings.html">设置</a>中填写 App ID、App Secret，以及群/用户 OpenID。官方 API 不使用 QQ 号码。</p></section>
+  </main>
+  <script>
+    const auth = document.querySelector('#auth'), message = document.querySelector('#message'), qr = document.querySelector('#qr');
+    let qrKey, pollTimer;
+    const show = (text, type='') => { message.textContent=text; message.className=type; };
+    async function refresh() {
+      const [authRes, configRes] = await Promise.all([fetch('/api/auth/status'), fetch('/api/config')]);
+      const a = await authRes.json(), c = await configRes.json();
+      auth.textContent = a.valid ? `已登录：${a.user?.uname || 'Bilibili 用户'}（${a.source || 'local'}）` : '尚未登录或 BiliCookie 已失效';
+      document.querySelector('#qq').textContent = c.qqBot.appId && c.qqBot.hasAppSecret ? `QQ Bot 已配置，${c.qqBot.targets.length} 个通知目标` : '尚未完整配置 QQ Bot';
+    }
+    document.querySelector('#newQr').onclick = async () => {
+      clearInterval(pollTimer); show('正在生成二维码…');
+      const response = await fetch('/api/auth/qrcode'); const result = await response.json();
+      if (!result.success) return show(result.message || '生成失败', 'error');
+      qrKey = result.data.qrcode_key; qr.src = result.data.qrcode_image; qr.style.display='block'; show('请使用哔哩哔哩 App 扫码。');
+      pollTimer = setInterval(poll, 2000); poll();
+    };
+    async function poll() {
+      const response = await fetch(`/api/auth/qrcode/poll?qrcode_key=${encodeURIComponent(qrKey)}`); const result = await response.json();
+      if (!result.success) return show(result.message || '轮询失败', 'error');
+      show(result.message);
+      if (result.authenticated || result.data.code === 86038) { clearInterval(pollTimer); if (result.authenticated) { show('登录成功。', 'ok'); refresh(); } }
+    }
+    document.querySelector('#clearCookie').onclick = async () => { await fetch('/api/auth/cookie', {method:'DELETE'}); show('BiliCookie 已清除。'); refresh(); };
+    refresh();
+  </script>
+</body>
+</html>

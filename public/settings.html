@@ -1,30 +1,733 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nakiri-BiliBot 设置</title>
-  <style>body{font-family:system-ui,"Microsoft YaHei",sans-serif;max-width:860px;margin:32px auto;padding:0 16px;background:#f6f7f9;color:#1f2937}.card{background:#fff;border-radius:12px;padding:20px;margin:16px 0;box-shadow:0 1px 4px #0001}label{display:block;margin:12px 0 5px;font-weight:600}input,textarea{box-sizing:border-box;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}textarea{min-height:110px}button{padding:9px 14px;border:1px solid #0570c9;border-radius:6px;background:#0570c9;color:#fff;cursor:pointer}.hint{font-size:.9rem;color:#64748b}.ok{color:#15803d}.error{color:#b91c1c}</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nakiri-BiliBot · 设置</title>
+  <style>
+    :root {
+      --bg: oklch(from #f4f5f7 l c h);
+      --surface: oklch(from #ffffff l c h);
+      --fg: oklch(from #333333 l c h);
+      --muted: oklch(from #666666 l c h);
+      --border: oklch(from #e7e7e7 l c h);
+      --accent: oklch(from #00a1d6 l c h);
+      --danger: oklch(from #ff4d4f l c h);
+      --ready: oklch(from #52c41a l c h);
+      --accent-soft: color-mix(in oklch, var(--accent) 11%, var(--surface));
+      --fg-soft: color-mix(in oklch, var(--fg) 5%, var(--surface));
+      --danger-soft: color-mix(in oklch, var(--danger) 8%, var(--surface));
+      --font-display: 'Iowan Old Style', 'Charter', Georgia, serif;
+      --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-mono: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+      --radius: 12px;
+      --container: 1160px;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, p { text-wrap: pretty; }
+    h1, h2, h3 { margin: 0; }
+    h1, h2 { font-family: var(--font-display); letter-spacing: -0.025em; }
+
+    .container { width: min(100%, var(--container)); margin: 0 auto; padding: 0 28px; }
+    .topnav { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 91%, transparent); backdrop-filter: blur(16px); }
+    .topnav-inner { display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-mark { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--fg); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; }
+    .topnav nav { display: flex; gap: 4px; }
+    .topnav nav a { padding: 8px 11px; border-radius: 7px; color: var(--muted); font-size: 14px; }
+    .topnav nav a:hover, .topnav nav a:focus-visible { background: var(--fg-soft); color: var(--fg); outline: none; }
+    .topnav nav a[aria-current="page"] { color: var(--fg); }
+
+    .page-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: clamp(46px, 7vw, 76px) 0 42px; }
+    .eyebrow { margin: 0 0 10px; color: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+    .page-head h1 { font-size: clamp(42px, 5vw, 64px); line-height: 1.03; }
+    .page-head p { max-width: 52ch; margin: 14px 0 0; color: var(--muted); font-size: 17px; }
+    .save-state { display: flex; min-width: 190px; align-items: center; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 13px; }
+    .save-state::before { width: 8px; height: 8px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 5px var(--fg-soft); content: ''; }
+    .save-state[data-kind="success"]::before { background: var(--ready); }
+    .save-state[data-kind="error"]::before { background: var(--danger); }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: 28px; padding-bottom: 72px; }
+    .stack { display: grid; gap: 28px; align-content: start; }
+    .card { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 12px 28px color-mix(in oklch, var(--fg) 4%, transparent); }
+    .card-pad { padding: clamp(20px, 3vw, 28px); }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+    .card-head h2 { font-size: 30px; line-height: 1.08; }
+    .card-head p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .section-note { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+
+    .field { display: grid; gap: 7px; margin-top: 16px; }
+    .field label { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .input, .select { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--fg); padding: 10px 12px; }
+    .input:focus, .select:focus { border-color: var(--accent); outline: 3px solid color-mix(in oklch, var(--accent) 20%, transparent); }
+    .input-mono { font-family: var(--font-mono); font-size: 13px; }
+    .form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+
+    .btn { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--fg); font-size: 14px; font-weight: 650; transition: background .15s, border-color .15s, transform .1s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:focus-visible { outline: 3px solid color-mix(in oklch, var(--accent) 30%, transparent); outline-offset: 2px; }
+    .btn-primary { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+    .btn-primary:hover { background: color-mix(in oklch, var(--accent) 87%, black); color: var(--surface); }
+    .btn-secondary { border-color: var(--border); background: var(--surface); }
+    .btn-secondary:hover { border-color: color-mix(in oklch, var(--fg) 28%, var(--border)); background: var(--fg-soft); }
+    .btn-danger { border-color: color-mix(in oklch, var(--danger) 30%, var(--border)); background: var(--danger-soft); color: var(--danger); }
+    .btn-danger:hover { background: color-mix(in oklch, var(--danger) 13%, var(--surface)); }
+    .btn-compact { min-height: 36px; padding: 7px 10px; font-size: 12px; }
+    .btn svg { width: 17px; height: 17px; }
+    .action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+    .target-list, .user-list { display: grid; gap: 10px; margin-top: 18px; }
+    .target-item, .user-item { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    .target-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px; }
+    .item-title { font-size: 14px; font-weight: 700; }
+    .item-meta { margin-top: 3px; overflow: hidden; color: var(--muted); font-family: var(--font-mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .item-actions { display: flex; gap: 7px; }
+    .pill { display: inline-flex; align-items: center; min-height: 23px; margin-top: 8px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-family: var(--font-mono); font-size: 10px; letter-spacing: .03em; }
+    .pill-ready { border-color: color-mix(in oklch, var(--ready) 30%, var(--border)); background: color-mix(in oklch, var(--ready) 9%, var(--surface)); color: color-mix(in oklch, var(--ready) 76%, var(--fg)); }
+    .empty { padding: 28px 18px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); font-size: 14px; text-align: center; }
+    .empty p { margin: 5px 0 0; font-size: 13px; }
+
+    .user-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; cursor: pointer; list-style: none; }
+    .user-summary::-webkit-details-marker { display: none; }
+    .user-identity { display: flex; min-width: 0; align-items: center; gap: 12px; }
+    .avatar { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: 50%; background: var(--fg-soft); font-family: var(--font-display); font-size: 17px; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .user-copy { min-width: 0; }
+    .user-name { overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .user-meta { margin-top: 2px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+    .user-chevron { color: var(--muted); font-size: 17px; transition: transform .15s; }
+    details[open] .user-chevron { transform: rotate(180deg); }
+    .user-editor { display: grid; gap: 16px; padding: 18px; border-top: 1px solid var(--border); background: color-mix(in oklch, var(--surface) 72%, var(--bg)); }
+    .check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .check { display: flex; min-height: 42px; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--fg); font-size: 13px; }
+    .check input { width: 17px; height: 17px; accent-color: var(--accent); }
+    .user-editor .action-row { margin-top: 0; }
+
+    .route-list { display: grid; gap: 10px; margin-top: 18px; }
+    .route-user { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    .route-user-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; background: color-mix(in oklch, var(--surface) 72%, var(--bg)); }
+    .route-user-copy { display: flex; min-width: 0; align-items: center; gap: 10px; }
+    .route-user-copy .avatar { width: 34px; height: 34px; font-size: 15px; }
+    .route-user-copy strong { display: block; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+    .route-user-copy span, .route-count { display: block; margin-top: 2px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+    .route-count { flex: 0 0 auto; margin: 0; }
+    .route-items { display: grid; gap: 1px; background: var(--border); }
+    .route-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; background: var(--surface); }
+    .route-item strong { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .route-item p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .content-set { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .content-set span { padding: 2px 6px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+    .route-empty { padding: 14px; color: var(--muted); font-size: 13px; background: var(--surface); }
+    .route-summary { padding: 4px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+    .route-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .route-check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
+    .route-textarea { width: 100%; min-height: 72px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--fg); font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
+    .route-textarea:focus { border-color: var(--accent); outline: 3px solid color-mix(in oklch, var(--accent) 20%, transparent); }
+    #routeDialog .dialog { width: min(100%, 640px); max-height: calc(100vh - 40px); overflow: auto; }
+
+    .cookie-status { display: grid; gap: 10px; margin-top: 20px; }
+    .status-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid var(--border); }
+    .status-row span { color: var(--muted); font-size: 13px; }
+    .status-row strong { max-width: 22ch; overflow: hidden; font-size: 13px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+    .tool-note { margin-top: 18px; padding: 15px; border: 1px solid var(--border); border-radius: 11px; background: color-mix(in oklch, var(--surface) 65%, var(--bg)); color: var(--muted); font-size: 13px; }
+    .tool-note strong { color: var(--fg); }
+
+    .dialog-backdrop { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; padding: 20px; background: color-mix(in oklch, var(--fg) 42%, transparent); }
+    .dialog-backdrop[data-open="true"] { display: flex; }
+    .dialog { width: min(100%, 490px); padding: 24px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 24px 60px color-mix(in oklch, var(--fg) 26%, transparent); animation: dialog-in .16s ease-out; }
+    @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .dialog-head h2 { font-size: 29px; }
+    .dialog-head p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+    .dialog-close { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--fg); }
+    .dialog-close:hover { background: var(--fg-soft); }
+    .dialog-close svg { width: 17px; height: 17px; }
+
+    .toast-area { position: fixed; top: 18px; left: 50%; z-index: 60; display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); transform: translateX(-50%); pointer-events: none; }
+    .toast { padding: 12px 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 14px 34px color-mix(in oklch, var(--fg) 12%, transparent); font-size: 14px; opacity: 0; transform: translateY(-8px); transition: opacity .18s, transform .18s; }
+    .toast[data-show="true"] { opacity: 1; transform: translateY(0); }
+    .toast[data-kind="error"] { border-color: color-mix(in oklch, var(--danger) 35%, var(--border)); color: var(--danger); }
+
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .page-head { align-items: flex-start; flex-direction: column; } }
+    @media (max-width: 580px) { .container { padding: 0 18px; } .topnav-inner { min-height: 62px; } .brand { font-size: 17px; } .topnav nav { gap: 0; } .topnav nav a { padding: 8px; } .form-row, .check-grid, .route-form-grid, .route-check-grid { grid-template-columns: 1fr; } .target-item, .route-item { grid-template-columns: 1fr; } .item-actions { justify-content: flex-end; } .route-item .btn { width: 100%; } .save-state { width: 100%; } }
+  </style>
 </head>
 <body>
-  <a href="/">← 控制台</a><h1>设置</h1>
-  <form id="settings">
-    <section class="card"><h2>Official QQ Bot</h2>
-      <label for="appId">App ID</label><input id="appId" required autocomplete="off">
-      <label for="appSecret">App Secret</label><input id="appSecret" type="password" autocomplete="new-password" placeholder="留空表示保留已保存的 Secret">
-      <p class="hint" id="secretState"></p>
-      <label for="targets">通知目标（JSON）</label><textarea id="targets" spellcheck="false" placeholder='[{"scope":"group","openid":"群 OpenID"},{"scope":"c2c","openid":"用户 OpenID"}]'></textarea>
-      <p class="hint">每个目标必须明确使用 <code>group</code> 或 <code>c2c</code>，并填写官方平台提供的 OpenID；不能填写 QQ 号码。</p>
+  <div class="toast-area" id="toastArea" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="/" data-od-id="brand-home" aria-label="Nakiri-BiliBot 控制台首页"><span class="brand-mark">N</span><span>Nakiri-BiliBot</span></a>
+      <nav aria-label="主导航" data-od-id="main-navigation">
+        <a href="/" data-od-id="nav-console">控制台</a>
+        <a href="/settings.html" aria-current="page" data-od-id="nav-settings">设置</a>
+        <a href="/logs.html" data-od-id="nav-logs">日志</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head" data-od-id="settings-heading-section">
+      <div>
+        <p class="eyebrow">本地配置 · 图形化管理</p>
+        <h1 data-od-id="settings-heading">把配置变成可读、可控的对象。</h1>
+        <p>通知目标与 Bilibili 监控用户均可在此新增、编辑和删除；不需要再维护 JSON 文本。</p>
+      </div>
+      <div class="save-state" id="saveState" data-od-id="save-state">正在读取本地配置</div>
     </section>
-    <section class="card"><h2>BiliCookie</h2><label for="cookie">Cookie Header</label><textarea id="cookie" placeholder="SESSDATA=…; bili_jct=…; …"></textarea><p class="hint">保存后会立即验证；页面不会读取或展示已保存的 Cookie。</p><button type="button" id="saveCookie">保存并验证 BiliCookie</button></section>
-    <section class="card"><h2>监控用户（高级 JSON）</h2><textarea id="users" spellcheck="false" placeholder='[{"mid":"...","uname":"...","monitorLive":true,"monitorDynamic":true,"targets":[...]}]'></textarea><p class="hint">兼容原项目的 <code>targetGroups</code>/<code>targetPrivate</code> 字段，但其中的 ID 必须替换为 Official QQ Bot 的 OpenID。建议使用新的 <code>targets</code> 数组。</p></section>
-    <button>保存 QQ Bot 与监控设置</button><p id="message" aria-live="polite"></p>
-  </form>
+
+    <section class="layout" data-od-id="settings-workspace">
+      <div class="stack">
+        <article class="card" data-od-id="qq-connection-card">
+          <div class="card-pad">
+            <div class="card-head"><div><h2>Official QQ Bot</h2><p>保存 App 凭据，并维护可接收通知的官方群或私信目标。</p></div></div>
+            <div class="form-row">
+              <div class="field"><label for="appId">App ID</label><input class="input" id="appId" autocomplete="off" placeholder="输入 Official QQ Bot App ID"></div>
+              <div class="field"><label for="appSecret">App Secret</label><input class="input" id="appSecret" type="password" autocomplete="new-password" placeholder="留空表示保留已保存的 Secret"></div>
+            </div>
+            <p class="section-note" id="secretState">正在读取凭据状态。</p>
+            <div class="action-row"><button class="btn btn-secondary" id="saveBot" type="button" data-od-id="save-qq-bot">保存 QQ Bot 配置</button></div>
+          </div>
+        </article>
+
+        <article class="card" data-od-id="qq-gateway-card">
+          <div class="card-pad">
+            <div class="card-head"><div><h2>QQ 官方 Gateway</h2><p>维持机器人在线，并在群 @ 或私信到达时自动收集可用 OpenID。</p></div></div>
+            <p class="section-note" id="gatewayStatus">正在检查 Gateway 状态。</p>
+            <div class="target-list" id="discoveredTargetList" data-od-id="discovered-openid-list"></div>
+          </div>
+        </article>
+
+        <article class="card" data-od-id="notification-targets-card">
+          <div class="card-pad">
+            <div class="card-head"><div><h2>通知目标</h2><p>为每个目标指定官方群或私信 OpenID，并独立控制通知范围。</p></div><button class="btn btn-primary" id="addTarget" type="button" data-od-id="add-notification-target">添加目标</button></div>
+            <div class="target-list" id="targetList" data-od-id="notification-target-list"></div>
+            <div class="action-row"><button class="btn btn-secondary" id="saveTargets" type="button" data-od-id="save-notification-targets">保存通知对象</button></div>
+          </div>
+        </article>
+
+        <article class="card" data-od-id="monitor-users-card">
+          <div class="card-pad">
+            <div class="card-head"><div><h2>监控对象</h2><p>输入 MID 后自动读取公开昵称与直播间信息，再按需启用直播和动态监控。</p></div><button class="btn btn-primary" id="addUser" type="button" data-od-id="add-monitor-user">添加对象</button></div>
+            <div class="user-list" id="userList" data-od-id="monitor-user-list"></div>
+            <div class="action-row"><button class="btn btn-secondary" id="saveUsers" type="button" data-od-id="save-monitor-users">保存监控对象</button></div>
+          </div>
+        </article>
+
+        <article class="card" data-od-id="notification-routing-card">
+          <div class="card-pad">
+            <div class="card-head"><div><h2>通知编排</h2><p>将监控主播与用户或群聊建立多对多关联；每一条关联独立选择通知内容与文案。</p></div><button class="btn btn-primary" id="addRoute" type="button" data-od-id="add-notification-route">新建关联</button></div>
+            <div class="route-list" id="routeList" data-od-id="notification-route-list"></div>
+          </div>
+        </article>
+      </div>
+
+      <aside class="stack" data-od-id="cookie-manager-panel">
+        <article class="card">
+          <div class="card-pad">
+            <div class="card-head"><div><h2>BiliCookie</h2><p>多账号 Cookie 由独立工具统一登录、校验与故障转移。</p></div></div>
+            <div class="field"><label for="managerUrl">BiliCookie 服务地址</label><input class="input input-mono" id="managerUrl" inputmode="url" placeholder="http://127.0.0.1:3100"></div>
+            <div class="cookie-status" data-od-id="bilicookie-status">
+              <div class="status-row"><span>服务状态</span><strong id="cookieServiceStatus">正在检查</strong></div>
+              <div class="status-row"><span>当前账号</span><strong id="cookieAccount">—</strong></div>
+            </div>
+            <div class="tool-note"><strong>不在此处粘贴 Cookie。</strong><br>请在 BiliCookie 管理器中扫码添加账号；Nakiri-BiliBot 会在需要时向该工具请求当前有效凭据。</div>
+            <div class="action-row"><a class="btn btn-secondary" id="openCookieManager" href="http://127.0.0.1:3100" target="_blank" rel="noreferrer" data-od-id="open-bilicookie-tool">打开 BiliCookie 管理器</a><button class="btn btn-secondary" id="saveCookie" type="button" data-od-id="save-bilicookie-settings">保存服务地址</button></div>
+          </div>
+        </article>
+      </aside>
+    </section>
+  </main>
+
+  <div class="dialog-backdrop" id="targetDialog" data-open="false" role="dialog" aria-modal="true" aria-labelledby="targetDialogTitle" data-od-id="target-dialog">
+    <form class="dialog" id="targetForm">
+      <div class="dialog-head"><div><h2 id="targetDialogTitle">添加通知目标</h2><p>OpenID 由 Official QQ Bot 平台提供，不是 QQ 号码。</p></div><button class="dialog-close" type="button" data-close="targetDialog" aria-label="关闭通知目标窗口"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+      <div class="field"><label for="targetScope">目标类型</label><select class="select" id="targetScope"><option value="group">官方群 OpenID</option><option value="c2c">私信 OpenID</option></select></div>
+      <div class="field"><label for="targetOpenid">OpenID</label><input class="input input-mono" id="targetOpenid" required autocomplete="off" placeholder="粘贴官方平台提供的 OpenID"></div>
+      <div class="check-grid" style="margin-top: 16px;"><label class="check"><input id="targetEnabled" type="checkbox" checked>启用此目标</label><label class="check"><input id="targetLive" type="checkbox" checked>接收直播通知</label><label class="check"><input id="targetDynamic" type="checkbox" checked>接收动态通知</label><label class="check"><input id="targetHistory" type="checkbox">接收补发动态</label></div>
+      <div class="action-row"><button class="btn btn-secondary" type="button" data-close="targetDialog">取消</button><button class="btn btn-primary" type="submit" data-od-id="save-notification-target">保存目标</button></div>
+    </form>
+  </div>
+
+  <div class="dialog-backdrop" id="userDialog" data-open="false" role="dialog" aria-modal="true" aria-labelledby="userDialogTitle" data-od-id="monitor-user-dialog">
+    <form class="dialog" id="userForm">
+      <div class="dialog-head"><div><h2 id="userDialogTitle">添加监控对象</h2><p>输入 Bilibili MID，系统会读取公开昵称与直播间信息。</p></div><button class="dialog-close" type="button" data-close="userDialog" aria-label="关闭监控对象窗口"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+      <div class="field"><label for="userMid">Bilibili MID</label><input class="input input-mono" id="userMid" required inputmode="numeric" autocomplete="off" placeholder="输入 Bilibili UID"></div>
+      <div class="check-grid" style="margin-top: 16px;"><label class="check"><input id="newUserLive" type="checkbox" checked>监控直播</label><label class="check"><input id="newUserDynamic" type="checkbox" checked>监控动态</label></div>
+      <div class="action-row"><button class="btn btn-secondary" type="button" data-close="userDialog">取消</button><button class="btn btn-primary" type="submit" data-od-id="save-monitor-user">添加对象</button></div>
+    </form>
+  </div>
+
+  <div class="dialog-backdrop" id="routeDialog" data-open="false" role="dialog" aria-modal="true" aria-labelledby="routeDialogTitle" data-od-id="notification-route-dialog">
+    <form class="dialog" id="routeForm">
+      <div class="dialog-head"><div><h2 id="routeDialogTitle">新建通知关联</h2><p>关联一个主播和一个通知对象；所有选项仅作用于这条关联。</p></div><button class="dialog-close" type="button" data-close="routeDialog" aria-label="关闭通知关联窗口"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+      <div class="route-form-grid" style="margin-top: 18px;"><div class="field"><label for="routeUser">监控主播</label><select class="select" id="routeUser" required></select></div><div class="field"><label for="routeTarget">通知对象</label><select class="select" id="routeTarget" required></select></div></div>
+      <div class="route-check-grid"><label class="check"><input id="routeLiveStart" type="checkbox" checked>开播提醒</label><label class="check"><input id="routeLiveEnd" type="checkbox" checked>下播提醒</label><label class="check"><input id="routeDynamic" type="checkbox" checked>动态提醒</label><label class="check"><input id="routeHistory" type="checkbox">补发动态</label></div>
+      <div class="field"><label for="routeLiveStartMsg">开播文案</label><textarea class="route-textarea" id="routeLiveStartMsg" placeholder="留空使用默认文案；可用 {name}、{title}、{link}"></textarea></div>
+      <div class="field"><label for="routeLiveEndMsg">下播文案</label><textarea class="route-textarea" id="routeLiveEndMsg" placeholder="留空使用默认文案；可用 {name}、{duration}"></textarea></div>
+      <div class="field"><label for="routeDynamicMsg">动态文案</label><textarea class="route-textarea" id="routeDynamicMsg" placeholder="留空使用默认文案；可用 {name}、{action}、{link}"></textarea></div>
+      <p class="section-note">通知开关和文案均独立于主播与通知对象本身；不会影响它们的其他关联。</p>
+      <div class="action-row"><button class="btn btn-danger" id="removeRoute" type="button" hidden data-od-id="remove-notification-route">删除关联</button><button class="btn btn-secondary" type="button" data-close="routeDialog">取消</button><button class="btn btn-primary" type="submit" data-od-id="save-notification-route">保存关联</button></div>
+    </form>
+  </div>
+
   <script>
-    const $ = id => document.getElementById(id), message = $('message'); let current;
-    const show = (text, cls='') => { message.textContent=text; message.className=cls; };
-    async function load() { const response=await fetch('/api/config'); current=await response.json(); $('appId').value=current.qqBot.appId||''; $('targets').value=JSON.stringify(current.qqBot.targets||[],null,2); $('users').value=JSON.stringify(current.users||[],null,2); $('secretState').textContent=current.qqBot.hasAppSecret?'已保存 App Secret；留空不会覆盖。':'尚未保存 App Secret。'; }
-    $('settings').onsubmit=async event=>{ event.preventDefault(); try { const body={qqBot:{appId:$('appId').value,appSecret:$('appSecret').value,targets:JSON.parse($('targets').value||'[]')},users:JSON.parse($('users').value||'[]')}; const response=await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const result=await response.json(); if(!response.ok) throw new Error(result.message||'保存失败'); $('appSecret').value=''; show('设置已保存。','ok'); load(); }catch(error){show(error.message,'error');}};
-    $('saveCookie').onclick=async()=>{try{const response=await fetch('/api/auth/cookie',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:$('cookie').value})});const result=await response.json();if(!response.ok)throw new Error(result.message||'验证失败');$('cookie').value='';show('BiliCookie 已保存并验证。','ok');}catch(error){show(error.message,'error');}};
-    load().catch(error=>show(error.message,'error'));
+    const $ = (selector) => document.querySelector(selector);
+    const state = { config: { qqBot: { targets: [] }, biliCookie: {}, users: [] }, targetIndex: null, routeEditor: null };
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
+    }
+
+    function toast(message, kind = 'info') {
+      const element = document.createElement('div');
+      element.className = 'toast';
+      element.dataset.kind = kind;
+      element.textContent = message;
+      $('#toastArea').append(element);
+      requestAnimationFrame(() => { element.dataset.show = 'true'; });
+      window.setTimeout(() => { element.dataset.show = 'false'; window.setTimeout(() => element.remove(), 220); }, 3200);
+    }
+
+    function newTargetId() {
+      return globalThis.crypto?.randomUUID?.() || `target-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+
+    function ensureTargetIds() {
+      state.config.qqBot.targets = (state.config.qqBot.targets || []).map((target) => ({
+        ...target,
+        targetId: target.targetId || `legacy:${target.scope}:${target.openid}`
+      }));
+    }
+
+    function setSaveState(message, kind = '') {
+      const element = $('#saveState');
+      element.textContent = message;
+      element.dataset.kind = kind;
+    }
+
+    function managerUrl() {
+      return String($('#managerUrl').value || '').trim().replace(/\/+$/, '');
+    }
+
+    function renderConnection() {
+      const bot = state.config.qqBot || {};
+      const cookie = state.config.bilibili || {};
+      const gateway = state.config.qqGateway || {};
+      $('#appId').value = bot.appId || '';
+      $('#appSecret').value = '';
+      $('#secretState').textContent = bot.hasAppSecret ? 'App Secret 已安全保存；不填写新值时不会覆盖。' : '尚未保存 App Secret。';
+      $('#managerUrl').value = state.config.biliCookie?.managerUrl || 'http://127.0.0.1:3100';
+      $('#openCookieManager').href = managerUrl() || 'http://127.0.0.1:3100';
+      $('#cookieServiceStatus').textContent = cookie.managerAvailable ? '已连接' : '未连接或暂无有效账号';
+      $('#cookieAccount').textContent = cookie.accountHint || '—';
+      const gatewayLabel = { online: '已在线并正在收集 OpenID', identifying: '已连接，正在等待 QQ Gateway 确认', connecting: '正在连接 QQ Gateway', reconnecting: '正在重连 QQ Gateway', blocked: '缺少 QQ Bot 凭据', error: 'Gateway 连接失败', stopped: 'Gateway 尚未启动' }[gateway.state] || '正在检查 Gateway 状态';
+      $('#gatewayStatus').textContent = gateway.lastError ? `${gatewayLabel}：${gateway.lastError}` : gatewayLabel;
+    }
+
+    function renderTargets() {
+      const list = $('#targetList');
+      const targets = state.config.qqBot.targets || [];
+      if (!targets.length) {
+        list.innerHTML = '<div class="empty" data-od-id="empty-notification-targets"><strong>尚未添加通知目标</strong><p>添加官方群或私信 OpenID 后，通知才有接收位置。</p></div>';
+        return;
+      }
+      list.innerHTML = targets.map((target, index) => {
+        const kind = target.scope === 'group' ? '官方群 OpenID' : '私信 OpenID';
+        const status = target.enabled === false ? '已停用' : '启用中';
+        return `<article class="target-item" data-od-id="notification-target-${index + 1}"><div><div class="item-title">${kind}</div><div class="item-meta">${escapeHtml(target.openid)}</div><span class="pill ${target.enabled === false ? '' : 'pill-ready'}">${status} · ${target.monitorLive === false ? '无直播' : '直播'} / ${target.monitorDynamic === false ? '无动态' : '动态'}</span></div><div class="item-actions"><button class="btn btn-secondary btn-compact" type="button" data-edit-target="${index}" data-od-id="edit-notification-target-${index + 1}">编辑</button><button class="btn btn-danger btn-compact" type="button" data-remove-target="${index}" data-od-id="remove-notification-target-${index + 1}">删除</button></div></article>`;
+      }).join('');
+    }
+
+    function avatarHtml(user) {
+      const name = user.uname || user.mid || 'B';
+      return user.face ? `<span class="avatar" data-fallback="${escapeHtml(name.slice(0, 1))}"><img src="${escapeHtml(user.face)}" alt="${escapeHtml(name)} 的头像" referrerpolicy="no-referrer"></span>` : `<span class="avatar">${escapeHtml(name.slice(0, 1))}</span>`;
+    }
+
+    function renderDiscoveredTargets() {
+      const list = $('#discoveredTargetList');
+      const discovered = state.config.qqBot.discoveredTargets || [];
+      if (!discovered.length) {
+        list.innerHTML = '<div class="empty" data-od-id="empty-discovered-openids"><strong>尚未收到 QQ 事件</strong><p>确认 QQ 开放平台已设为 WebSocket，并在群内 @ 机器人或向机器人发送私信。</p></div>';
+        return;
+      }
+      list.innerHTML = discovered.map((target, index) => {
+        const kind = target.scope === 'group' ? '发现的群 OpenID' : '发现的用户 OpenID';
+        return `<article class="target-item" data-od-id="discovered-openid-${index + 1}"><div><div class="item-title">${kind}</div><div class="item-meta">${escapeHtml(target.openid)}</div><span class="pill">${escapeHtml(target.eventType || 'QQ 事件')} · ${escapeHtml(target.lastSeenAt || '')}</span></div><div class="item-actions"><button class="btn btn-secondary btn-compact" type="button" data-adopt-target="${index}" data-od-id="adopt-discovered-openid-${index + 1}">添加为通知目标</button></div></article>`;
+      }).join('');
+    }
+
+    function renderUsers() {
+      const list = $('#userList');
+      const users = state.config.users || [];
+      if (!users.length) {
+        list.innerHTML = '<div class="empty" data-od-id="empty-monitor-users"><strong>尚未添加监控对象</strong><p>添加 Bilibili MID 后，可按对象单独配置直播与动态监控。</p></div>';
+        return;
+      }
+      list.innerHTML = users.map((user, index) => `<details class="user-item" data-od-id="monitor-user-${index + 1}"><summary class="user-summary">${avatarHtml(user)}<div class="user-copy"><div class="user-name">${escapeHtml(user.uname || '未命名用户')}</div><div class="user-meta">MID · ${escapeHtml(user.mid)}</div></div><span class="pill ${user.monitorLive === false && user.monitorDynamic === false ? '' : 'pill-ready'}">${[user.monitorLive !== false && '直播', user.monitorDynamic !== false && '动态'].filter(Boolean).join(' · ') || '已停用'}</span><span class="user-chevron">⌄</span></summary><div class="user-editor"><div class="form-row"><div class="field"><label>用户昵称</label><input class="input" data-user-field="uname" data-user-index="${index}" value="${escapeHtml(user.uname || '')}"></div><div class="field"><label>直播间 ID</label><input class="input input-mono" data-user-field="roomId" data-user-index="${index}" value="${escapeHtml(user.roomId || '')}"></div></div><div class="check-grid"><label class="check"><input data-user-field="monitorLive" data-user-index="${index}" type="checkbox" ${user.monitorLive !== false ? 'checked' : ''}>监控直播</label><label class="check"><input data-user-field="monitorDynamic" data-user-index="${index}" type="checkbox" ${user.monitorDynamic !== false ? 'checked' : ''}>监控动态</label><label class="check"><input data-user-field="notifyLiveStart" data-user-index="${index}" type="checkbox" ${user.notifyLiveStart !== false ? 'checked' : ''}>开播通知</label><label class="check"><input data-user-field="notifyLiveEnd" data-user-index="${index}" type="checkbox" ${user.notifyLiveEnd !== false ? 'checked' : ''}>下播通知</label></div><div class="action-row"><button class="btn btn-danger btn-compact" type="button" data-remove-user="${index}" data-od-id="remove-monitor-user-${index + 1}">移除对象</button></div></div></details>`).join('');
+    }
+
+    function targetLabel(target) {
+      const kind = target.scope === 'group' ? '群聊' : '用户';
+      const openid = String(target.openid || '未填写');
+      return `${kind} · ${openid.length > 8 ? `…${openid.slice(-4)}` : openid}`;
+    }
+
+    function routeContents(route) {
+      return [route.monitorLiveStart !== false && '开播', route.monitorLiveEnd !== false && '下播', route.monitorDynamic !== false && '动态', route.monitorHistory === true && '补发'].filter(Boolean);
+    }
+
+    function renderRoutes() {
+      const list = $('#routeList');
+      const users = state.config.users || [];
+      const targets = state.config.qqBot.targets || [];
+      const targetById = new Map(targets.map(target => [target.targetId, target]));
+      if (!users.length) {
+        list.innerHTML = '<div class="empty" data-od-id="empty-notification-routes"><strong>尚未添加监控对象</strong><p>添加主播后，即可把它关联至用户或群聊。</p></div>';
+        return;
+      }
+      if (!targets.length) {
+        list.innerHTML = '<div class="empty" data-od-id="empty-notification-routes"><strong>尚未添加通知对象</strong><p>先新增官方群或私信 OpenID，才可以建立推送关联。</p></div>';
+        return;
+      }
+      list.innerHTML = users.map((user, userIndex) => {
+        const routes = Array.isArray(user.notificationRoutes) ? user.notificationRoutes.filter(route => targetById.has(route.targetId)) : [];
+        const name = user.uname || user.mid || '未命名用户';
+        const items = routes.length ? routes.map((route, routeIndex) => {
+          const target = targetById.get(route.targetId);
+          const contents = routeContents(route);
+          return `<div class="route-item" data-od-id="notification-route-${userIndex + 1}-${routeIndex + 1}"><div><strong>${escapeHtml(targetLabel(target))}</strong><p>${route.enabled === false ? '已停用' : '已启用'} · 此关联独立配置</p><div class="content-set">${contents.length ? contents.map(content => `<span>${content}</span>`).join('') : '<span>不发送内容</span>'}</div></div><button class="btn btn-secondary btn-compact" type="button" data-edit-route="${userIndex}:${routeIndex}" data-od-id="edit-notification-route-${userIndex + 1}-${routeIndex + 1}">编辑内容</button></div>`;
+        }).join('') : `<div class="route-empty">尚未关联通知对象。<button class="btn btn-secondary btn-compact" type="button" data-add-route-for="${userIndex}">建立关联</button></div>`;
+        return `<article class="route-user" data-od-id="route-user-${userIndex + 1}"><div class="route-user-head"><div class="route-user-copy">${avatarHtml(user)}<div><strong>${escapeHtml(name)}</strong><span>MID · ${escapeHtml(user.mid || '未填写')}</span></div></div><span class="route-count">${routes.length} 条关联</span></div><div class="route-items">${items}</div></article>`;
+      }).join('');
+    }
+
+    function openRouteEditor(userIndex = null, routeIndex = null) {
+      const users = state.config.users || [];
+      const targets = state.config.qqBot.targets || [];
+      if (!users.length) return toast('请先添加监控对象', 'error');
+      if (!targets.length) return toast('请先添加通知对象', 'error');
+      state.routeEditor = userIndex === null ? null : { userIndex, routeIndex };
+      $('#routeUser').innerHTML = users.map((user, index) => `<option value="${index}">${escapeHtml(user.uname || user.mid || '未命名主播')}</option>`).join('');
+      $('#routeTarget').innerHTML = targets.map((target, index) => `<option value="${index}">${escapeHtml(targetLabel(target))}</option>`).join('');
+      const route = state.routeEditor ? users[userIndex].notificationRoutes?.[routeIndex] : null;
+      $('#routeDialogTitle').textContent = state.routeEditor ? '编辑通知关联' : '新建通知关联';
+      $('#routeUser').value = String(state.routeEditor ? userIndex : 0);
+      $('#routeUser').disabled = Boolean(state.routeEditor);
+      const targetIndex = route ? targets.findIndex(target => target.targetId === route.targetId) : 0;
+      $('#routeTarget').value = String(Math.max(0, targetIndex));
+      $('#routeLiveStart').checked = route?.monitorLiveStart !== false;
+      $('#routeLiveEnd').checked = route?.monitorLiveEnd !== false;
+      $('#routeDynamic').checked = route?.monitorDynamic !== false;
+      $('#routeHistory').checked = route?.monitorHistory === true;
+      $('#routeLiveStartMsg').value = route?.liveStartMsg || '';
+      $('#routeLiveEndMsg').value = route?.liveEndMsg || '';
+      $('#routeDynamicMsg').value = route?.dynamicMsg || '';
+      $('#removeRoute').hidden = !state.routeEditor;
+      $('#routeDialog').dataset.open = 'true';
+      $('#routeTarget').focus();
+    }
+
+    async function persistRouteChanges(message) {
+      const response = await fetch('/api/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ users: state.config.users })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || '保存通知关联失败');
+      state.config = { ...state.config, ...result.config, bilibili: state.config.bilibili };
+      ensureTargetIds();
+      renderAll();
+      setSaveState('通知关联已保存', 'success');
+      toast(message);
+    }
+
+    async function submitRoute(event) {
+      event.preventDefault();
+      const users = state.config.users || [];
+      const targets = state.config.qqBot.targets || [];
+      const userIndex = Number($('#routeUser').value);
+      const target = targets[Number($('#routeTarget').value)];
+      const user = users[userIndex];
+      if (!user || !target?.targetId) return toast('请选择有效的主播和通知对象', 'error');
+      const previousRoutes = Array.isArray(user.notificationRoutes) ? user.notificationRoutes.map(route => ({ ...route })) : null;
+      const existingIndex = state.routeEditor && state.routeEditor.userIndex === userIndex ? state.routeEditor.routeIndex : -1;
+      const creating = existingIndex < 0;
+      user.notificationRoutes ||= [];
+      if (user.notificationRoutes.some((route, index) => index !== existingIndex && route.targetId === target.targetId)) return toast('该主播已关联此通知对象', 'error');
+      const route = {
+        targetId: target.targetId,
+        enabled: true,
+        monitorLive: $('#routeLiveStart').checked || $('#routeLiveEnd').checked,
+        monitorLiveStart: $('#routeLiveStart').checked,
+        monitorLiveEnd: $('#routeLiveEnd').checked,
+        monitorDynamic: $('#routeDynamic').checked,
+        monitorHistory: $('#routeHistory').checked,
+        liveStartMsg: $('#routeLiveStartMsg').value.trim(),
+        liveEndMsg: $('#routeLiveEndMsg').value.trim(),
+        dynamicMsg: $('#routeDynamicMsg').value.trim()
+      };
+      if (existingIndex >= 0) user.notificationRoutes[existingIndex] = route;
+      else user.notificationRoutes.push(route);
+
+      const submit = $('#routeForm button[type="submit"]');
+      submit.disabled = true;
+      submit.textContent = '正在保存…';
+      try {
+        await persistRouteChanges(creating ? '通知关联已创建并保存' : '通知关联已更新并保存');
+        closeDialog('routeDialog');
+      } catch (error) {
+        if (previousRoutes) user.notificationRoutes = previousRoutes;
+        else delete user.notificationRoutes;
+        renderRoutes();
+        toast(error.message || '保存通知关联失败', 'error');
+      } finally {
+        submit.disabled = false;
+        submit.textContent = '保存关联';
+      }
+    }
+
+    async function removeRoute() {
+      const editor = state.routeEditor;
+      if (!editor || !state.config.users?.[editor.userIndex]) return;
+      if (!window.confirm('确定删除这条通知关联吗？')) return;
+      const user = state.config.users[editor.userIndex];
+      const previousRoutes = user.notificationRoutes.map(route => ({ ...route }));
+      user.notificationRoutes.splice(editor.routeIndex, 1);
+      const button = $('#removeRoute');
+      button.disabled = true;
+      button.textContent = '正在删除…';
+      try {
+        await persistRouteChanges('通知关联已删除');
+        closeDialog('routeDialog');
+      } catch (error) {
+        user.notificationRoutes = previousRoutes;
+        renderRoutes();
+        toast(error.message || '删除通知关联失败', 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = '删除关联';
+      }
+    }
+
+    function renderAll() {
+      renderConnection();
+      renderTargets();
+      renderDiscoveredTargets();
+      renderUsers();
+      renderRoutes();
+    }
+
+    function openDialog(id) {
+      $(`#${id}`).dataset.open = 'true';
+      $(`#${id} input, #${id} select`).focus();
+    }
+
+    function closeDialog(id) {
+      $(`#${id}`).dataset.open = 'false';
+      if (id === 'routeDialog') state.routeEditor = null;
+    }
+
+    function syncUserField(event) {
+      const input = event.target;
+      const index = Number(input.dataset.userIndex);
+      const field = input.dataset.userField;
+      if (!Number.isInteger(index) || !field || !state.config.users[index]) return;
+      state.config.users[index][field] = input.type === 'checkbox' ? input.checked : input.value.trim();
+    }
+
+    function openTargetEditor(index = null) {
+      state.targetIndex = index;
+      const target = index === null ? { scope: 'group', enabled: true, monitorLive: true, monitorDynamic: true, monitorHistory: false } : state.config.qqBot.targets[index];
+      $('#targetDialogTitle').textContent = index === null ? '添加通知目标' : '编辑通知目标';
+      $('#targetScope').value = target.scope || 'group';
+      $('#targetOpenid').value = target.openid || '';
+      $('#targetEnabled').checked = target.enabled !== false;
+      $('#targetLive').checked = target.monitorLive !== false;
+      $('#targetDynamic').checked = target.monitorDynamic !== false;
+      $('#targetHistory').checked = target.monitorHistory === true;
+      $('#targetDialog').dataset.open = 'true';
+      $('#targetOpenid').focus();
+    }
+
+    async function addUser(event) {
+      event.preventDefault();
+      const mid = $('#userMid').value.trim();
+      if (!mid) return;
+      const submit = $('#userForm button[type="submit"]');
+      submit.disabled = true;
+      submit.textContent = '正在读取用户…';
+      try {
+        const response = await fetch(`/api/resolve-user?mid=${encodeURIComponent(mid)}`);
+        const info = await response.json();
+        if (!response.ok || !info?.roomId && !info?.uname) throw new Error('未找到该 Bilibili 用户');
+        state.config.users.push({ mid, uname: info.uname || mid, roomId: info.roomId || '', face: info.face || '', monitorLive: $('#newUserLive').checked, monitorDynamic: $('#newUserDynamic').checked, notifyLiveStart: true, notifyLiveEnd: true });
+        renderUsers();
+        closeDialog('userDialog');
+        $('#userForm').reset();
+        toast('监控对象已添加，请保存设置');
+      } catch (error) {
+        toast(error.message || '无法读取 Bilibili 用户信息', 'error');
+      } finally {
+        submit.disabled = false;
+        submit.textContent = '添加对象';
+      }
+    }
+
+    async function saveModule(buttonSelector, savingLabel, payload, successMessage) {
+      const button = $(buttonSelector);
+      const originalLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = savingLabel;
+      try {
+        const response = await fetch('/api/config', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || '保存失败');
+        state.config = { ...state.config, ...result.config, bilibili: state.config.bilibili };
+        ensureTargetIds();
+        renderAll();
+        setSaveState(successMessage, 'success');
+        toast(successMessage);
+        return true;
+      } catch (error) {
+        setSaveState('保存失败，请检查配置', 'error');
+        toast(error.message || '保存失败', 'error');
+        return false;
+      } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
+    }
+
+    function saveBot() {
+      return saveModule('#saveBot', '正在保存…', {
+        qqBot: { appId: $('#appId').value.trim(), appSecret: $('#appSecret').value }
+      }, 'QQ Bot 配置已保存');
+    }
+
+    function saveTargets() {
+      return saveModule('#saveTargets', '正在保存…', {
+        qqBot: { targets: state.config.qqBot.targets }
+      }, '通知对象已保存');
+    }
+
+    function saveUsers() {
+      return saveModule('#saveUsers', '正在保存…', {
+        users: state.config.users
+      }, '监控对象已保存');
+    }
+
+    function saveCookie() {
+      const url = managerUrl();
+      if (!/^https?:\/\//i.test(url)) {
+        toast('BiliCookie 服务地址必须以 http:// 或 https:// 开头', 'error');
+        return Promise.resolve(false);
+      }
+      return saveModule('#saveCookie', '正在保存…', {
+        biliCookie: { managerUrl: url }
+      }, 'BiliCookie 服务地址已保存');
+    }
+
+    async function load() {
+      setSaveState('正在读取本地配置');
+      try {
+        const response = await fetch('/api/config');
+        if (!response.ok) throw new Error('配置读取失败');
+        state.config = await response.json();
+        state.config.qqBot.targets ||= [];
+        ensureTargetIds();
+        state.config.users ||= [];
+        renderAll();
+        setSaveState('本地配置已同步', 'success');
+      } catch (error) {
+        setSaveState('无法读取本地配置', 'error');
+        toast(error.message || '无法读取本地配置', 'error');
+      }
+    }
+
+    $('#addTarget').addEventListener('click', () => openTargetEditor());
+    $('#addUser').addEventListener('click', () => openDialog('userDialog'));
+    $('#addRoute').addEventListener('click', () => openRouteEditor());
+    $('#routeForm').addEventListener('submit', submitRoute);
+    $('#removeRoute').addEventListener('click', removeRoute);
+    $('#routeList').addEventListener('click', (event) => {
+      const edit = event.target.closest('[data-edit-route]')?.dataset.editRoute;
+      const addFor = event.target.closest('[data-add-route-for]')?.dataset.addRouteFor;
+      if (edit !== undefined) {
+        const [userIndex, routeIndex] = edit.split(':').map(Number);
+        openRouteEditor(userIndex, routeIndex);
+      }
+      if (addFor !== undefined) openRouteEditor(Number(addFor));
+    });
+    $('#saveBot').addEventListener('click', saveBot);
+    $('#saveTargets').addEventListener('click', saveTargets);
+    $('#saveUsers').addEventListener('click', saveUsers);
+    $('#saveCookie').addEventListener('click', saveCookie);
+    $('#managerUrl').addEventListener('input', () => {
+      const url = managerUrl();
+      $('#openCookieManager').href = /^https?:\/\//i.test(url) ? url : 'http://127.0.0.1:3100';
+    });
+    $('#targetForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const target = { targetId: state.targetIndex === null ? newTargetId() : state.config.qqBot.targets[state.targetIndex].targetId, scope: $('#targetScope').value, openid: $('#targetOpenid').value.trim(), enabled: $('#targetEnabled').checked, monitorLive: $('#targetLive').checked, monitorDynamic: $('#targetDynamic').checked, monitorHistory: $('#targetHistory').checked };
+      if (!target.openid) return toast('请填写 OpenID', 'error');
+      if (state.targetIndex === null) state.config.qqBot.targets.push(target);
+      else state.config.qqBot.targets[state.targetIndex] = target;
+      renderTargets();
+      closeDialog('targetDialog');
+      toast('通知目标已更新，请保存设置');
+    });
+    $('#userForm').addEventListener('submit', addUser);
+    document.addEventListener('click', (event) => {
+      const targetIndex = event.target.closest('[data-edit-target]')?.dataset.editTarget;
+      const removeTargetIndex = event.target.closest('[data-remove-target]')?.dataset.removeTarget;
+      const removeUserIndex = event.target.closest('[data-remove-user]')?.dataset.removeUser;
+      const adoptTargetIndex = event.target.closest('[data-adopt-target]')?.dataset.adoptTarget;
+      const close = event.target.closest('[data-close]')?.dataset.close;
+      if (targetIndex !== undefined) openTargetEditor(Number(targetIndex));
+      if (adoptTargetIndex !== undefined) {
+        const discovered = state.config.qqBot.discoveredTargets[Number(adoptTargetIndex)];
+        const exists = state.config.qqBot.targets.some(target => target.scope === discovered?.scope && target.openid === discovered?.openid);
+        if (!discovered || exists) toast(exists ? '该 OpenID 已在通知目标中' : '未找到该 OpenID', 'error');
+        else {
+          state.config.qqBot.targets.push({ targetId: newTargetId(), scope: discovered.scope, openid: discovered.openid, enabled: true, monitorLive: true, monitorDynamic: true, monitorHistory: false });
+          renderTargets();
+          toast('已加入通知目标，请保存设置');
+        }
+      }
+      if (removeTargetIndex !== undefined && window.confirm('确定移除此通知目标吗？关联到它的通知规则也会一并删除。')) {
+        const [removed] = state.config.qqBot.targets.splice(Number(removeTargetIndex), 1);
+        state.config.users.forEach((user) => {
+          if (Array.isArray(user.notificationRoutes)) user.notificationRoutes = user.notificationRoutes.filter(route => route.targetId !== removed?.targetId);
+        });
+        renderTargets();
+        renderRoutes();
+      }
+      if (removeUserIndex !== undefined && window.confirm('确定移除此监控对象吗？')) { state.config.users.splice(Number(removeUserIndex), 1); renderUsers(); }
+      if (close) closeDialog(close);
+      if (event.target.classList.contains('dialog-backdrop')) closeDialog(event.target.id);
+    });
+    document.addEventListener('change', (event) => { if (event.target.matches('[data-user-field]')) syncUserField(event); });
+    document.addEventListener('input', (event) => { if (event.target.matches('[data-user-field]') && event.target.type !== 'checkbox') syncUserField(event); });
+    document.addEventListener('error', (event) => {
+      if (!event.target.matches('.avatar img')) return;
+      const avatar = event.target.closest('.avatar');
+      avatar.textContent = avatar.dataset.fallback || 'B';
+    }, true);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') document.querySelectorAll('.dialog-backdrop[data-open="true"]').forEach((dialog) => closeDialog(dialog.id)); });
+
+    load();
   </script>
 </body>
 </html>

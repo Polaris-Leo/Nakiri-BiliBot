@@ -1,2 +1,261 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nakiri-BiliBot 日志</title><style>body{font-family:system-ui,"Microsoft YaHei",sans-serif;max-width:1000px;margin:32px auto;padding:0 16px;background:#f6f7f9}pre{white-space:pre-wrap;background:#111827;color:#e5e7eb;padding:16px;border-radius:10px;min-height:200px}button{padding:8px 12px}</style></head><body><a href="/">← 控制台</a><h1>事件日志</h1><button id="refresh">刷新</button><pre id="logs">正在加载…</pre><script>async function load(){const r=await fetch('/api/logs');const logs=await r.json();document.querySelector('#logs').textContent=logs.map(x=>JSON.stringify(x)).join('\n')||'暂无日志。';}document.querySelector('#refresh').onclick=load;load();</script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nakiri-BiliBot · 事件日志</title>
+  <style>
+    :root {
+      --bg: oklch(from #f4f5f7 l c h);
+      --surface: oklch(from #ffffff l c h);
+      --fg: oklch(from #333333 l c h);
+      --muted: oklch(from #666666 l c h);
+      --border: oklch(from #e7e7e7 l c h);
+      --accent: oklch(from #00a1d6 l c h);
+      --ready: oklch(from #52c41a l c h);
+      --warning: oklch(from #fa8c16 l c h);
+      --danger: oklch(from #ff4d4f l c h);
+      --accent-soft: color-mix(in oklch, var(--accent) 10%, var(--surface));
+      --fg-soft: color-mix(in oklch, var(--fg) 5%, var(--surface));
+      --font-display: 'Iowan Old Style', 'Charter', Georgia, serif;
+      --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-mono: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+      --container: 1160px;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5; }
+    button { font: inherit; cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, p { text-wrap: pretty; }
+    h1, h2, h3 { margin: 0; }
+    h1, h2 { font-family: var(--font-display); letter-spacing: -0.025em; }
+
+    .container { width: min(100%, var(--container)); margin: 0 auto; padding: 0 28px; }
+    .topnav { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 91%, transparent); backdrop-filter: blur(16px); }
+    .topnav-inner { display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-mark { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--fg); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; }
+    .topnav nav { display: flex; gap: 4px; }
+    .topnav nav a { padding: 8px 11px; border-radius: 7px; color: var(--muted); font-size: 14px; }
+    .topnav nav a:hover, .topnav nav a:focus-visible { background: var(--fg-soft); color: var(--fg); outline: none; }
+    .topnav nav a[aria-current="page"] { color: var(--fg); }
+
+    .page-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: clamp(46px, 7vw, 76px) 0 36px; }
+    .eyebrow { margin: 0 0 10px; color: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+    .page-head h1 { font-size: clamp(42px, 5vw, 64px); line-height: 1.03; }
+    .page-head p { max-width: 52ch; margin: 14px 0 0; color: var(--muted); font-size: 17px; }
+    .page-meta { display: grid; gap: 8px; min-width: 200px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; text-align: right; }
+
+    .btn { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--fg); font-size: 14px; font-weight: 650; transition: background .15s, border-color .15s, transform .1s; }
+    .btn:hover { transform: translateY(-1px); border-color: color-mix(in oklch, var(--fg) 28%, var(--border)); background: var(--fg-soft); }
+    .btn:active { transform: translateY(0); }
+    .btn:focus-visible { outline: 3px solid color-mix(in oklch, var(--accent) 30%, transparent); outline-offset: 2px; }
+    .btn svg { width: 17px; height: 17px; }
+    .btn[disabled] { cursor: wait; opacity: .65; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .summary { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .summary-label { color: var(--muted); font-size: 12px; }
+    .summary-value { margin-top: 7px; font-family: var(--font-display); font-size: 32px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+    .summary-value.mono { font-family: var(--font-mono); font-size: 26px; letter-spacing: -.04em; }
+
+    .card { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 12px 28px color-mix(in oklch, var(--fg) 4%, transparent); }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 24px 26px 18px; border-bottom: 1px solid var(--border); }
+    .card-head h2 { font-size: 30px; line-height: 1.08; }
+    .card-head p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .toolbar { display: flex; align-items: center; gap: 10px; }
+    .event-list { display: grid; }
+    .event-row { display: grid; grid-template-columns: 122px 154px minmax(120px, .55fr) minmax(0, 1.8fr); gap: 20px; align-items: start; padding: 20px 26px; border-bottom: 1px solid var(--border); }
+    .event-row:last-child { border-bottom: 0; }
+    .event-row:hover { background: color-mix(in oklch, var(--surface) 80%, var(--bg)); }
+    .event-time { color: var(--muted); font-family: var(--font-mono); font-size: 11px; line-height: 1.55; }
+    .event-user { overflow: hidden; font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .event-detail { min-width: 0; }
+    .event-detail strong { display: block; font-size: 14px; }
+    .event-detail p { margin: 4px 0 0; color: var(--muted); font-size: 13px; word-break: break-word; }
+    .tag { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--fg-soft); color: var(--fg); font-family: var(--font-mono); font-size: 10px; letter-spacing: .03em; }
+    .tag-live { border-color: color-mix(in oklch, var(--ready) 30%, var(--border)); background: color-mix(in oklch, var(--ready) 9%, var(--surface)); color: color-mix(in oklch, var(--ready) 76%, var(--fg)); }
+    .tag-end { border-color: color-mix(in oklch, var(--warning) 32%, var(--border)); background: color-mix(in oklch, var(--warning) 10%, var(--surface)); color: color-mix(in oklch, var(--warning) 82%, var(--fg)); }
+    .tag-dynamic { border-color: color-mix(in oklch, var(--accent) 30%, var(--border)); background: var(--accent-soft); color: color-mix(in oklch, var(--accent) 78%, var(--fg)); }
+    .tag-delivery { border-color: color-mix(in oklch, var(--fg) 22%, var(--border)); background: transparent; color: var(--muted); }
+    .recipient-list { display: grid; gap: 6px; margin-top: 10px; }
+    .recipient { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 12px; }
+    .recipient-label { color: var(--fg); font-weight: 650; }
+    .recipient-id { font-family: var(--font-mono); font-size: 11px; }
+    .result-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .result { display: inline-flex; align-items: center; padding: 3px 7px; border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; }
+    .result-ok { border-color: color-mix(in oklch, var(--ready) 30%, var(--border)); background: color-mix(in oklch, var(--ready) 9%, var(--surface)); color: color-mix(in oklch, var(--ready) 76%, var(--fg)); }
+    .result-fail { border-color: color-mix(in oklch, var(--danger) 32%, var(--border)); background: color-mix(in oklch, var(--danger) 8%, var(--surface)); color: color-mix(in oklch, var(--danger) 80%, var(--fg)); }
+    .empty { padding: 58px 24px; color: var(--muted); text-align: center; }
+    .empty strong { color: var(--fg); }
+    .empty p { margin: 6px 0 0; font-size: 13px; }
+    .page-foot { padding: 26px 0 40px; color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 820px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .event-row { grid-template-columns: 110px 1fr; gap: 12px 18px; } .event-detail { grid-column: 2; } }
+    @media (max-width: 560px) { .container { padding: 0 18px; } .topnav-inner { min-height: 62px; } .brand { font-size: 17px; } .topnav nav { gap: 0; } .topnav nav a { padding: 8px; } .page-head { align-items: flex-start; flex-direction: column; } .page-meta { min-width: 0; text-align: left; } .summary-grid { grid-template-columns: 1fr 1fr; } .card-head { flex-direction: column; padding: 20px 18px 16px; } .event-row { grid-template-columns: 1fr; gap: 10px; padding: 18px; } .event-detail { grid-column: auto; } }
+  </style>
+</head>
+<body>
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="/" data-od-id="brand-home" aria-label="Nakiri-BiliBot 控制台首页"><span class="brand-mark">N</span><span>Nakiri-BiliBot</span></a>
+      <nav aria-label="主导航" data-od-id="main-navigation"><a href="/" data-od-id="nav-console">控制台</a><a href="/settings.html" data-od-id="nav-settings">设置</a><a href="/logs.html" aria-current="page" data-od-id="nav-logs">日志</a></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head" data-od-id="logs-heading-section">
+      <div><p class="eyebrow">运行记录 · 自动刷新</p><h1 data-od-id="logs-heading">每一次变化，都有迹可循。</h1><p>查看 Bilibili 监控、直播状态与 QQ 推送结果。日志按最近事件优先排列。</p></div>
+      <div class="page-meta"><span id="lastUpdated">正在读取日志</span><span>每 30 秒自动刷新</span></div>
+    </section>
+
+    <section class="summary-grid" data-od-id="logs-summary">
+      <article class="summary" data-od-id="summary-total"><div class="summary-label">当前记录</div><div class="summary-value mono" id="totalCount">—</div></article>
+      <article class="summary" data-od-id="summary-live"><div class="summary-label">开播事件</div><div class="summary-value" id="liveCount">—</div></article>
+      <article class="summary" data-od-id="summary-dynamic"><div class="summary-label">动态事件</div><div class="summary-value" id="dynamicCount">—</div></article>
+      <article class="summary" data-od-id="summary-delivery"><div class="summary-label">投递记录</div><div class="summary-value" id="deliveryCount">—</div></article>
+    </section>
+
+    <section class="card" data-od-id="event-log-card">
+      <div class="card-head"><div><h2>事件记录</h2><p>系统保留近期事件，包含推送对象与投递结果。</p></div><div class="toolbar"><button class="btn" id="refresh" type="button" data-od-id="refresh-logs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>刷新日志</button></div></div>
+      <div class="event-list" id="eventList" data-od-id="event-list" aria-live="polite"><div class="empty"><strong>正在读取日志</strong><p>请稍候。</p></div></div>
+    </section>
+    <footer class="page-foot" data-od-id="footer">Nakiri-BiliBot · 本地运行日志</footer>
+  </main>
+
+  <script>
+    const $ = selector => document.querySelector(selector);
+    let refreshTimer = null;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
+    }
+
+    function typeMeta(type) {
+      return {
+        live_start: ['开播', 'tag-live'],
+        live_end: ['下播', 'tag-end'],
+        dynamic: ['动态', 'tag-dynamic'],
+        delivery_report: ['推送', 'tag-delivery'],
+        manual_send: ['手动发送', 'tag-delivery'],
+        manual_delivery_report: ['手动投递', 'tag-delivery'],
+        system_restart: ['系统重启', 'tag-delivery']
+      }[type] || [type || '系统', 'tag-delivery'];
+    }
+
+    function formatTime(timestamp) {
+      if (!timestamp) return '未知时间';
+      return new Date(timestamp).toLocaleString('zh-CN', { hour12: false });
+    }
+
+    function recipientFor(result) {
+      const target = String(result || '').replace(/\((?:OK|Fail|AlreadySent)\)$/, '');
+      const [scope, ...idParts] = target.split(':');
+      const openid = idParts.join(':') || '未记录';
+      const label = scope === 'group' ? 'QQ群' : scope === 'c2c' ? 'QQ 私信用户' : '通知目标';
+      const state = String(result).includes('(OK)') ? '推送成功' : String(result).includes('(AlreadySent)') ? '已投递' : '推送失败';
+      return { label, openid, state, success: state !== '推送失败' };
+    }
+
+    function detailsFor(log, manualSentKeys) {
+      const details = log.details || {};
+      if (log.type === 'live_start') {
+        const state = details.msgType === 'resume' ? '恢复直播' : '新开播';
+        return `<strong>${escapeHtml(details.title || '未提供直播标题')}</strong><p>房间号 · ${escapeHtml(details.roomId || '—')} · ${state}</p>`;
+      }
+      if (log.type === 'live_end') return `<strong>直播已结束</strong><p>本次直播时长 · ${escapeHtml(details.duration || '未记录')}</p>`;
+      if (log.type === 'dynamic') {
+        const dynamicId = String(details.id || '');
+        const key = `${log.user || ''}:${dynamicId}`;
+        const alreadySent = manualSentKeys.has(key);
+        const button = dynamicId
+          ? `<button class="btn" type="button" data-manual-send="${escapeHtml(dynamicId)}" data-manual-mid="${escapeHtml(details.mid || '')}" data-manual-user="${escapeHtml(log.user || '')}" data-od-id="manual-send-${escapeHtml(dynamicId)}" ${alreadySent ? 'disabled' : ''}>${alreadySent ? '已手动发送' : '手动发送'}</button>`
+          : '';
+        return `<strong>检测到新动态</strong><p>动态 ID · ${escapeHtml(dynamicId || '—')}${details.isRetry ? ' · 补发' : ''}</p>${button ? `<div class="toolbar" style="margin-top: 10px;">${button}</div>` : ''}`;
+      }
+      if (log.type === 'manual_send') return `<strong>已请求手动发送</strong><p>动态 ID · ${escapeHtml(details.id || '—')} · 此动态仅允许手动发送一次</p>`;
+      if (log.type === 'delivery_report' || log.type === 'manual_delivery_report') {
+        const results = Array.isArray(details.results) ? details.results : [];
+        const recipients = results.map(recipientFor);
+        const recipientRows = recipients.length
+          ? `<div class="recipient-list">${recipients.map(recipient => `<div class="recipient"><span class="recipient-label">推送到 · ${recipient.label}</span><span class="recipient-id">${escapeHtml(recipient.openid)}</span><span class="result ${recipient.success ? 'result-ok' : 'result-fail'}">${recipient.state}</span></div>`).join('')}</div>`
+          : '<p>未匹配到可用通知目标。</p>';
+        const title = log.type === 'manual_delivery_report' ? '手动发送' : '推送';
+        return `<strong>${title}${escapeHtml(details.msgType ? ` · ${details.msgType}` : '')}</strong><p>关联事件 · ${escapeHtml(details.relatedId || '—')}${details.error ? ` · ${escapeHtml(details.error)}` : ''}</p>${recipientRows}`;
+      }
+      if (log.type === 'system_restart') return `<strong>本地服务已重启</strong><p>${escapeHtml(details.message || 'Nakiri-BiliBot 服务已启动')}</p>`;
+      return `<strong>${escapeHtml(log.type || '未知事件')}</strong><p>${escapeHtml(JSON.stringify(details))}</p>`;
+    }
+
+    function renderSummary(logs) {
+      $('#totalCount').textContent = logs.length;
+      $('#liveCount').textContent = logs.filter(log => log.type === 'live_start').length;
+      $('#dynamicCount').textContent = logs.filter(log => log.type === 'dynamic').length;
+      $('#deliveryCount').textContent = logs.filter(log => log.type === 'delivery_report').length;
+    }
+
+    function renderLogs(logs) {
+      const list = $('#eventList');
+      const manualSentKeys = new Set(logs
+        .filter(log => log.type === 'manual_send')
+        .map(log => `${log.user || ''}:${log.details?.id || ''}`));
+      if (!logs.length) {
+        list.innerHTML = '<div class="empty" data-od-id="empty-log-state"><strong>暂无事件记录</strong><p>监控到直播或动态变化后，事件会显示在这里。</p></div>';
+        return;
+      }
+      list.innerHTML = logs.map((log, index) => {
+        const [label, className] = typeMeta(log.type);
+        return `<article class="event-row" data-od-id="log-event-${index + 1}"><time class="event-time">${formatTime(log.timestamp)}</time><div><span class="tag ${className}">${label}</span></div><div class="event-user">${escapeHtml(log.user || '未命名用户')}</div><div class="event-detail">${detailsFor(log, manualSentKeys)}</div></article>`;
+      }).join('');
+    }
+
+    async function loadLogs() {
+      const button = $('#refresh');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/logs');
+        const logs = await response.json();
+        if (!response.ok || !Array.isArray(logs)) throw new Error('日志接口返回异常');
+        renderSummary(logs);
+        renderLogs(logs);
+        $('#lastUpdated').textContent = `更新于 ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      } catch (error) {
+        $('#eventList').innerHTML = '<div class="empty" data-od-id="logs-load-error"><strong>日志暂时无法读取</strong><p>请确认本地服务仍在运行后再次刷新。</p></div>';
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function sendManualDynamic(button) {
+      const originalLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = '正在发送…';
+      try {
+        const response = await fetch(`/api/dynamics/${encodeURIComponent(button.dataset.manualSend)}/manual-send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mid: button.dataset.manualMid, userName: button.dataset.manualUser })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || '手动发送失败');
+        await loadLogs();
+      } catch (error) {
+        button.textContent = error.message || '发送失败';
+      } finally {
+        if (button.textContent === '正在发送…') button.textContent = originalLabel;
+      }
+    }
+
+    $('#eventList').addEventListener('click', event => {
+      const button = event.target.closest('[data-manual-send]');
+      if (button && !button.disabled) sendManualDynamic(button);
+    });
+    $('#refresh').addEventListener('click', loadLogs);
+    loadLogs();
+    refreshTimer = window.setInterval(loadLogs, 30000);
+    window.addEventListener('beforeunload', () => window.clearInterval(refreshTimer));
+  </script>
+</body>
+</html>

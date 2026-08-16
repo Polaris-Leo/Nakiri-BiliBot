@@ -6,7 +6,6 @@ import { generateDynamicCard } from './image-generator.js';
 import { qqBot } from './qqbot.js';
 
 const POLL_INTERVAL = 30 * 1000;
-const MAX_DELIVERY_RETRY_DELAY = 10 * 60 * 1000;
 let isFirstRun = true;
 
 function formatMessage(template, variables) {
@@ -22,6 +21,17 @@ function targetFromLegacy(value, scope) {
 }
 
 function getTargets(user) {
+    if (Array.isArray(user.notificationRoutes)) {
+        const recipients = new Map(config.data.qqBot.targets.map(target => [target.targetId, target]));
+        return user.notificationRoutes
+            .map(route => {
+                const recipient = recipients.get(route?.targetId);
+                return recipient
+                    ? { ...recipient, ...route, scope: recipient.scope, openid: recipient.openid, enabled: recipient.enabled !== false && route.enabled !== false }
+                    : null;
+            })
+            .filter(target => target?.enabled !== false);
+    }
     if (Array.isArray(user.targets)) return user.targets.filter(target => target?.enabled !== false);
     const groups = (user.targetGroups || []).map(target => targetFromLegacy(target, 'group'));
     const c2c = (user.targetPrivate || []).map(target => targetFromLegacy(target, 'c2c'));
@@ -38,7 +48,7 @@ function messageFor(target, field, defaultMessage, variables) {
     return template ? formatMessage(template, variables) : defaultMessage;
 }
 
-async function deliver(user, kind, defaultMessage, variables, image, { history = false, deliveredTargets = null } = {}) {
+async function deliver(user, kind, defaultMessage, variables, image, { history = false, deliveredTargets = null, prefix = '' } = {}) {
     const results = [];
     let eligible = 0;
     let failed = 0;
@@ -61,7 +71,7 @@ async function deliver(user, kind, defaultMessage, variables, image, { history =
         if (kind === 'live_start') field = variables.msgType === 'resume' ? 'liveResumeMsg' : 'liveStartMsg';
         if (kind === 'live_end') field = 'liveEndMsg';
         if (kind === 'dynamic') field = variables.templateField || 'dynamicMsg';
-        const text = messageFor(target, field, defaultMessage, variables);
+        const text = `${prefix}${messageFor(target, field, defaultMessage, variables)}`;
 
         try {
             await qqBot.sendMessage(target, { text, image });
@@ -69,7 +79,12 @@ async function deliver(user, kind, defaultMessage, variables, image, { history =
             results.push(`${key}(OK)`);
         } catch (error) {
             failed++;
-            console.error(`Failed to send ${kind} to ${key}:`, error.message);
+            const context = [
+                error?.status && `status=${error.status}`,
+                error?.code && `code=${error.code}`,
+                error?.traceId && `trace=${error.traceId}`
+            ].filter(Boolean).join(' ');
+            console.error(`Failed to send ${kind} to ${key}: ${error.message}${context ? ` (${context})` : ''}`);
             results.push(`${key}(Fail)`);
         }
     }
@@ -161,7 +176,7 @@ async function checkLiveStatus(user) {
 
 async function checkDynamics(user) {
     if (!user.monitorDynamic) return;
-    const dynamics = await biliApi.getSpaceDynamics(user.mid, getCookieHeader());
+    const dynamics = await biliApi.getSpaceDynamics(user.mid, await getCookieHeader());
     if (!dynamics || dynamics.code !== 0 || !Array.isArray(dynamics.data?.items)) return;
 
     const items = dynamics.data.items
@@ -174,41 +189,106 @@ async function checkDynamics(user) {
         isHistory = true;
         user.lastDynamicId = items[1]?.id_str || '0';
     }
-    if (BigInt(items[0].id_str) <= BigInt(user.lastDynamicId)) return;
 
-    const newItems = items.filter(item => BigInt(item.id_str) > BigInt(user.lastDynamicId)).reverse();
-    for (const item of newItems) {
-        user.dynamicDeliveryState ||= {};
+    user.dynamicDeliveryState ||= {};
+    const pendingIds = new Set(Object.keys(user.dynamicDeliveryState));
+    const lastKnownId = user.lastDynamicId;
+    const candidates = items
+        .filter(item => pendingIds.has(item.id_str) || BigInt(item.id_str) > BigInt(lastKnownId))
+        .reverse();
+    if (!candidates.length) return;
+
+    let latestSeenId = lastKnownId;
+    for (const item of candidates) {
+        if (BigInt(item.id_str) > BigInt(latestSeenId)) latestSeenId = item.id_str;
         const state = user.dynamicDeliveryState[item.id_str] ||= { deliveredTargets: [], retryCount: 0, nextRetryAt: 0 };
-        if (state.nextRetryAt > Date.now()) break;
+        if (state.nextRetryAt > Date.now()) continue;
 
         const payload = await prepareDynamicPayload(item);
         const variables = payload.variables;
         const defaultMessage = buildDynamicMessage(item, user, payload);
         if (!defaultMessage) continue;
-        if (state.retryCount) variables.retryPrefix = '<补发>\n';
-        if (variables.retryPrefix) variables.textPrefix = variables.retryPrefix;
+        const retryPrefix = state.retryCount ? '<补发>\n' : '';
 
-        logger.logEvent('dynamic', user, { id: item.id_str, type: item.type, isRetry: state.retryCount > 0 });
-        const deliveredTargets = new Set(state.deliveredTargets);
-        const result = await deliver(user, 'dynamic', `${variables.textPrefix || ''}${defaultMessage}`, variables, payload.image, {
+        logger.logEvent('dynamic', user, { id: item.id_str, type: item.type, mid: user.mid, isRetry: state.retryCount > 0 });
+        const deliveredTargets = new Set(state.deliveredTargets || []);
+        const result = await deliver(user, 'dynamic', defaultMessage, variables, payload.image, {
             history: isHistory,
-            deliveredTargets
+            deliveredTargets,
+            prefix: retryPrefix
         });
         state.deliveredTargets = [...deliveredTargets];
         logger.logEvent('delivery_report', user, { relatedId: item.id_str, msgType: 'dynamic', results: result.results });
 
         if (!result.failed) {
-            user.lastDynamicId = item.id_str;
             delete user.dynamicDeliveryState[item.id_str];
+        } else if (state.retryCount >= 1) {
+            delete user.dynamicDeliveryState[item.id_str];
+            console.warn(`Dynamic ${item.id_str} failed after its single retry; automatic delivery stopped.`);
         } else {
-            state.retryCount++;
-            state.nextRetryAt = Date.now() + Math.min(POLL_INTERVAL * (2 ** Math.min(state.retryCount - 1, 5)), MAX_DELIVERY_RETRY_DELAY);
-            console.warn(`Dynamic ${item.id_str} has ${result.failed} failed target(s); retry scheduled.`);
-            config.save();
-            break;
+            state.retryCount = 1;
+            state.nextRetryAt = Date.now() + POLL_INTERVAL;
+            console.warn(`Dynamic ${item.id_str} has ${result.failed} failed target(s); one retry scheduled.`);
         }
+    }
+
+    user.lastDynamicId = latestSeenId;
+    config.save();
+}
+
+export async function sendDynamicManually({ dynamicId, mid, userName } = {}) {
+    const id = String(dynamicId || '').trim();
+    const user = config.data.users.find(candidate =>
+        (mid && String(candidate.mid) === String(mid)) || (!mid && userName && candidate.uname === userName)
+    );
+    if (!id || !user) {
+        const error = new Error('未找到对应的监控对象或动态');
+        error.statusCode = 404;
+        throw error;
+    }
+
+    user.manualDeliveryState ||= {};
+    if (user.manualDeliveryState[id]) {
+        const error = new Error('该动态已经手动发送过，不能重复发送');
+        error.statusCode = 409;
+        throw error;
+    }
+
+    user.manualDeliveryState[id] = { attemptedAt: Date.now(), status: 'sending' };
+    config.save();
+    logger.logEvent('manual_send', user, { id, mid: user.mid });
+
+    try {
+        const detail = await biliApi.getDynamicDetail(id, await getCookieHeader());
+        const item = detail?.code === 0 ? detail.data?.item : null;
+        if (!item) throw new Error('无法读取该动态详情');
+
+        const payload = await prepareDynamicPayload(item);
+        const defaultMessage = buildDynamicMessage(item, user, payload);
+        if (!defaultMessage) throw new Error('该动态没有可发送的内容');
+
+        const result = await deliver(user, 'dynamic', defaultMessage, payload.variables, payload.image, {
+            prefix: '<手动发送>\n'
+        });
+        user.manualDeliveryState[id] = {
+            attemptedAt: user.manualDeliveryState[id].attemptedAt,
+            completedAt: Date.now(),
+            status: result.failed ? 'failed' : 'sent',
+            results: result.results
+        };
+        logger.logEvent('manual_delivery_report', user, { relatedId: id, msgType: 'dynamic', results: result.results });
         config.save();
+        return result;
+    } catch (error) {
+        user.manualDeliveryState[id] = {
+            attemptedAt: user.manualDeliveryState[id].attemptedAt,
+            completedAt: Date.now(),
+            status: 'failed',
+            error: error.message
+        };
+        logger.logEvent('manual_delivery_report', user, { relatedId: id, msgType: 'dynamic', results: [], error: error.message });
+        config.save();
+        throw error;
     }
 }
 
@@ -241,7 +321,7 @@ async function prepareDynamicPayload(item) {
     let image;
     let usedImageFallback = false;
     try {
-        image = { data: await generateDynamicCard(item), mimeType: 'image/webp' };
+        image = { data: await generateDynamicCard(item), mimeType: 'image/jpeg' };
     } catch (error) {
         console.error(`Error generating dynamic card (author: ${author}):`, error.message);
         if (imageUrl) {

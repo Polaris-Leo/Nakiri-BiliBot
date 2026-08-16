@@ -154,7 +154,10 @@ export class QQBotClient {
             srv_send_msg: false
         };
         if (image.url) payload.url = image.url;
-        else payload.file_data = Buffer.isBuffer(image.data) ? image.data.toString('base64') : image.data;
+        else if (Buffer.isBuffer(image.data)) payload.file_data = image.data.toString('base64');
+        else if (ArrayBuffer.isView(image.data)) payload.file_data = Buffer.from(image.data.buffer, image.data.byteOffset, image.data.byteLength).toString('base64');
+        else if (image.data instanceof ArrayBuffer) payload.file_data = Buffer.from(image.data).toString('base64');
+        else payload.file_data = String(image.data);
 
         const response = await this.request('POST', endpointFor(target, 'files'), payload);
         const fileInfo = response.data?.file_info || response.data?.data?.file_info;
@@ -179,6 +182,7 @@ export class QQBotClient {
             for (let attempt = 1; attempt <= maxAttempts; attempt++) {
                 try {
                     const textResult = await this.sendText(target, text);
+                    if (textResult && image && settings.queueDelayMs > 0) await wait(settings.queueDelayMs);
                     const imageResult = await this.sendImage(target, image);
                     return { textResult, imageResult };
                 } catch (error) {

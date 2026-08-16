@@ -574,7 +574,7 @@ async function renderDynamicCard(item) {
 
         const screenshotStartedAt = Date.now();
         const buffer = await element.screenshot({
-            type: 'webp',
+            type: 'jpeg',
             quality: 88,
             omitBackground: false
         });

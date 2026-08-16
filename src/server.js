@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { config, publicConfig } from './config.js';
 import * as biliApi from './bili-api.js';
 import { fetchBuvid, generateQRCode, getStatusMessage, pollQRCode, QR_CODE_STATUS } from './bilibili-auth.js';
-import { clearCookies, getCookieHeader, publicCookieStatus, saveCookieHeader, saveCookies } from './cookie-store.js';
+import { getCookieHeader, publicCookieStatus, saveCookies } from './cookie-store.js';
+import { qqGateway } from './qq-gateway.js';
+import { sendDynamicManually } from './bot.js';
 import * as logger from './logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -14,8 +16,8 @@ const app = express();
 app.use(bodyParser.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, '../public')));
 
-app.get('/api/config', (req, res) => {
-    res.json({ ...publicConfig(), bilibili: publicCookieStatus() });
+app.get('/api/config', async (req, res) => {
+    res.json({ ...publicConfig(), bilibili: await publicCookieStatus(), qqGateway: qqGateway.publicStatus() });
 });
 
 app.put('/api/config', (req, res) => {
@@ -34,34 +36,33 @@ app.get('/api/logs', async (req, res) => {
     }
 });
 
-app.get('/api/auth/status', async (req, res) => {
-    const cookie = getCookieHeader();
-    if (!cookie) return res.json({ ...publicCookieStatus(), valid: false });
-    const info = await biliApi.getSelfInfo(cookie);
-    res.json({
-        ...publicCookieStatus(),
-        valid: info?.code === 0,
-        user: info?.code === 0 ? { mid: info.data.mid, uname: info.data.uname, face: info.data.face } : null
-    });
-});
-
-app.post('/api/auth/cookie', async (req, res) => {
+app.post('/api/dynamics/:id/manual-send', async (req, res) => {
     try {
-        saveCookieHeader(req.body?.cookie || '');
-        const info = await biliApi.getSelfInfo(getCookieHeader());
-        if (info?.code !== 0) {
-            clearCookies();
-            return res.status(400).json({ success: false, message: 'BiliCookie 无效或已过期' });
-        }
-        res.json({ success: true, status: { ...publicCookieStatus(), valid: true, user: info.data?.uname } });
+        const result = await sendDynamicManually({
+            dynamicId: req.params.id,
+            mid: req.body?.mid,
+            userName: req.body?.userName
+        });
+        res.json({ success: true, results: result.results });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(error.statusCode || 502).json({ success: false, message: error.message });
     }
 });
 
-app.delete('/api/auth/cookie', (req, res) => {
-    clearCookies();
-    res.json({ success: true });
+app.get('/api/auth/status', async (req, res) => {
+    const status = await publicCookieStatus();
+    if (!status.configured) return res.json({ ...status, valid: false, user: null });
+
+    try {
+        const info = await biliApi.getSelfInfo(await getCookieHeader());
+        res.json({
+            ...status,
+            valid: info?.code === 0,
+            user: info?.code === 0 ? { mid: info.data.mid, uname: info.data.uname, face: info.data.face } : null
+        });
+    } catch (error) {
+        res.json({ ...status, valid: false, user: null, message: error.message });
+    }
 });
 
 app.get('/api/auth/qrcode', async (req, res) => {
@@ -80,7 +81,7 @@ app.get('/api/auth/qrcode/poll', async (req, res) => {
         const result = await pollQRCode(key);
         if (result.status.code === QR_CODE_STATUS.SUCCESS && result.cookies) {
             const buvid = await fetchBuvid(result.cookies);
-            saveCookies({ ...result.cookies, ...(buvid || {}) }, 'qrcode');
+            saveCookies({ ...result.cookies, ...(buvid || {}) });
         }
         res.json({
             success: true,
